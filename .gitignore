@@ -1,0 +1,30 @@
+# ---------------------------------------------------------------------------
+# Personal data and the reference prototype. NEVER COMMIT.
+# _reference/ holds the original artifact (which has embedded personal seed +
+# workout history) and real Hevy/program CSV exports. Mollie's data enters the
+# app through CSV import at runtime, exactly like any other user's.
+# ---------------------------------------------------------------------------
+_reference/
+*.csv
+!src/**/__fixtures__/*.csv
+
+# Secrets — API keys live only in Vercel env vars, never in the repo.
+.env
+.env.*
+!.env.example
+
+# Dependencies / build output
+node_modules/
+dist/
+dist-ssr/
+*.local
+coverage/
+.vercel/
+
+# Editor + OS
+.claude/settings.local.json
+.DS_Store
+.idea/
+*.swp
+.vscode/*
+!.vscode/extensions.json

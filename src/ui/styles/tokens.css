@@ -1,0 +1,185 @@
+/* ---------------------------------------------------------------------------
+   Design tokens + base element styles, ported from the reference prototype
+   (gzclp-artifact-reference.html, lines 13–30 and 76–87). Values are copied
+   exactly — this file is the contract the screens and components build on.
+
+   VOICE: a cheerful training buddy — warm, bouncy, encouraging, still
+   one-thumb fast between sets.
+   COLOUR and TYPE: peach paper, plum ink, coral lead, violet + teal supports,
+   sunny yellow sparks; Fredoka numbers/headings + Nunito body.
+   LAYOUT: one 640px column, soft 20px cards, pill tags, sticky 4-tab nav,
+   rest timer pinned above it.
+
+   Component-level classes (.srow, .rest, .nav, .hero, .plan, …) live with
+   their components, not here.
+   --------------------------------------------------------------------------- */
+
+:root {
+  color-scheme: light dark;
+
+  /* Surfaces and text */
+  --bg: light-dark(#fff4ea, #1b1420);
+  --card: light-dark(#ffffff, #271d2e);
+  --ink: light-dark(#2d1f2b, #fcefe7);
+  --mut: light-dark(#8a7482, #b9a3b2);
+  --line: light-dark(#f2e1d4, #3b2d42);
+
+  /* Coral lead accent, plus its soft tint */
+  --acc: light-dark(#ff6f4f, #ff8466);
+  --accs: light-dark(#ffe3d9, #46261f);
+
+  /* Tier colours — T1 coral, T2 violet, T3 teal. Each has a soft tint used
+     for pill backgrounds, and the chart draws one line per tier from these. */
+  --t1: light-dark(#f05a3a, #ff8466);
+  --t1s: light-dark(#ffe4dc, #47261f);
+  --t2: light-dark(#7457f5, #a58fff);
+  --t2s: light-dark(#ece6ff, #2f2752);
+  --t3: light-dark(#11a08c, #3fd4be);
+  --t3s: light-dark(#d9f4ee, #173a35);
+
+  /* State */
+  --ok: light-dark(#11a08c, #3fd4be);
+  --done: light-dark(#e1f6f1, #183630);
+  --warn: light-dark(#e0434b, #ff7a80);
+  --sun: light-dark(#ffc23d, #ffcf5c);
+
+  /* Clawd's body: terracotta base, shadow, highlight. The reference used
+     these for the coach character and they already read as terracotta, which
+     is why Clawd's palette needed no invention. */
+  --bd: light-dark(#ec7d5e, #f08a6c);
+  --bd2: light-dark(#cf6246, #d4694c);
+  --bd3: light-dark(#f8b39d, #f6a88f);
+}
+
+/* Explicit theme override wins over the OS preference in both directions. */
+:root[data-theme='light'] { color-scheme: light; }
+:root[data-theme='dark'] { color-scheme: dark; }
+
+* {
+  box-sizing: border-box;
+  /* Lets grid/flex children shrink instead of forcing horizontal overflow. */
+  min-width: 0;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.5 Nunito, system-ui, sans-serif;
+  overflow-x: clip;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* The single column. Bottom padding clears the fixed nav + rest timer. */
+.app {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: calc(env(safe-area-inset-top) + 14px) 14px
+    calc(env(safe-area-inset-bottom) + 160px);
+}
+
+h1, h2, h3, .num, .fd {
+  font-family: Fredoka, Nunito, sans-serif;
+  font-weight: 600;
+}
+h1 { font-size: 36px; line-height: 1.05; margin: 2px 0 0; text-wrap: balance; }
+h2 { font-size: 23px; line-height: 1.1; margin: 26px 0 10px; }
+
+.mut { color: var(--mut); font-size: 14px; }
+
+.card {
+  background: var(--card);
+  border: 1.5px solid var(--line);
+  border-radius: 22px;
+  padding: 16px;
+  margin-bottom: 12px;
+}
+
+/* 44px min-height on every button — the iOS tap-target floor. */
+button {
+  font: inherit;
+  font-weight: 700;
+  min-height: 44px;
+  border-radius: 14px;
+  border: 1.5px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  padding: 0 14px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.08s;
+}
+button:active { transform: scale(0.97); }
+button:disabled { opacity: 0.5; }
+
+button.pri { background: var(--acc); border-color: var(--acc); color: #fff; }
+button.big {
+  width: 100%;
+  min-height: 54px;
+  font-size: 18px;
+  font-family: Fredoka, Nunito, sans-serif;
+  font-weight: 600;
+}
+button.ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--acc);
+  padding: 0 8px;
+}
+button.danger { color: var(--warn); }
+
+/* font-size:16px is load-bearing: anything smaller makes iOS Safari zoom the
+   viewport on focus, which is miserable mid-set. */
+input, select {
+  font: inherit;
+  font-size: 16px;
+  min-height: 44px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--ink);
+  padding: 0 10px;
+  width: 100%;
+}
+/* Numeric inputs in set rows and weight fields. */
+input.n {
+  text-align: center;
+  font: 600 20px Fredoka, Nunito, sans-serif;
+  padding: 0 4px;
+}
+
+label {
+  font-size: 12px;
+  color: var(--mut);
+  display: block;
+  font-weight: 700;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 3px solid var(--t2);
+  outline-offset: 2px;
+}
+
+/* Tier pills — T1 / T2 / T3 */
+.tag {
+  display: inline-block;
+  font: 800 11px/1 Nunito, sans-serif;
+  padding: 5px 7px;
+  border-radius: 999px;
+  text-align: center;
+  letter-spacing: 0.02em;
+}
+.tag.t1 { background: var(--t1s); color: var(--t1); }
+.tag.t2 { background: var(--t2s); color: var(--t2); }
+.tag.t3 { background: var(--t3s); color: var(--t3); }
+
+/* Designed at 390px; this is the squeeze for a 375px iPhone SE. */
+@media (max-width: 380px) {
+  h1 { font-size: 31px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button { transition: none; }
+}
