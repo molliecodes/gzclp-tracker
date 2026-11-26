@@ -106,10 +106,18 @@ converted at display time. Rewriting history on a toggle is irreversible,
 and a half-applied conversion corrupts every chart and stat.
 
 The program's *next weights* are the exception: they have to sit on a loadable
-grid in whatever unit you're lifting in. So switching units offers an explicit,
-confirmed one-time re-grid of the program's weights and increments. Declining
-leaves the program in its original unit and converts for display. Either way
-history is untouched.
+grid in whatever unit you're lifting in. So switching units re-grids the
+program's weights and increments, behind a confirm. History is untouched
+either way.
+
+**Corrected in phase 2: `program.unit === settings.unit` is an invariant.**
+This file originally said declining the re-grid would leave the program in its
+old unit and convert only for display. Two of the three screen builds
+independently hit the same wall: the set-row inputs showed pounds under a kilos
+header, `previous` values converted from the wrong unit, and the plate hint
+listed plates that weren't on the bar. Declining now cancels the switch
+outright, so the user-facing choice is confirm or cancel. The guarantee that
+actually mattered — history is never rewritten — is unaffected.
 
 **Rounding (B6).** `roundToIncrement` applies **only** to the T1 85% reset,
 the T2 reset, and unit conversion. It must never touch a plain hit. A hit is

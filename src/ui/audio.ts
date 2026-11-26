@@ -160,3 +160,40 @@ export function restOverAlert(soundEnabled: boolean): void {
 export function resetAudioForTests(): void {
   ctx = null
 }
+
+/**
+ * The "Test sound" preview: the 3-2-1 ticks and then the chime, so Settings
+ * can demonstrate what the rest timer will do mid-workout.
+ *
+ * Scheduled in one call on the AudioContext's own clock rather than with
+ * nested `setTimeout`s (the reference's `testsound`, line 510), so nothing is
+ * left pending if the screen unmounts mid-preview and the spacing can't drift
+ * with the main thread.
+ *
+ * Arms audio first and shares the one module singleton. That sharing is the
+ * point: on iOS this tap is often the first gesture of the session, so it has
+ * to be what unlocks the context the rest timer uses later. Two separate
+ * contexts meant arming here left the workout timer silent, and vice versa.
+ */
+export function playTestSound(soundEnabled = true): void {
+  armAudio()
+  if (ctx === null) return
+  const c = ctx
+  try {
+    resume(c)
+    if (soundEnabled) {
+      for (const at of [0, 1, 2]) tone(c, 1046.5, at, 0.09, 0.22, 'triangle')
+    }
+    const notes: Array<[number, number]> = [
+      [1318.5, 3],
+      [1760, 3.16],
+      [2093, 3.32],
+    ]
+    for (const [freq, at] of notes) {
+      tone(c, freq, at, 0.9, 0.5)
+      tone(c, freq * 2, at, 0.4, 0.12, 'triangle')
+    }
+  } catch {
+    /* ignore */
+  }
+}

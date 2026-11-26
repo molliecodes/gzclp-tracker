@@ -1,137 +1,144 @@
-import { useState } from 'react'
-import { Clawd } from './ui/components/Clawd'
-import type { CoachBand, CoachBody, Mood } from './types'
-
 /**
- * Phase 1 placeholder. The real shell — 4-tab nav, screens, rest timer —
- * arrives in phase 2. Until then this is a review surface for Clawd: tap him
- * for the confetti burst, and switch mood and colours to check each state.
+ * The shell: providers, boot gate, and which screen is on.
+ *
+ * Deliberately thin. Screens read the store themselves, so this file only
+ * decides *what* is mounted and hands over the few things a screen can't know:
+ * navigation callbacks and the one-shot celebration after a save.
+ *
+ * Three things here are load-bearing rather than incidental:
+ *
+ * 1. **Nothing renders until `hydrate()` resolves.** The reference picks its
+ *    first view from a synchronous localStorage read (lines 188–191); Dexie is
+ *    async, so a screen chosen before the in-progress workout is known would
+ *    flash Home over a live workout (NOTES §6, B4).
+ * 2. **The nav is hidden during a workout** (reference line 461), and the
+ *    rest timer is mounted by `Workout` alone. Mounting it here as well would
+ *    mean two intervals, a double chime and a double vibrate.
+ * 3. **Only the active screen is mounted**, not all five with four hidden.
+ *    Home's celebration latch is per-mount, so navigating away has to actually
+ *    unmount it for the next save to be able to celebrate again.
  */
 
-const MOODS: Array<{ mood: Mood; when: string }> = [
-  { mood: 'happy', when: 'Ready when you are' },
-  { mood: 'party', when: 'Just logged a workout, or a new best' },
-  { mood: 'fired', when: 'Next T1 is a PR attempt' },
-  { mood: 'sleepy', when: '4+ days since the last lift' },
-]
+import { useEffect, useRef, useState } from 'react'
+import type { StorageAdapter } from './types'
+import { useAppStore } from './state/appStore'
+import { StoreProvider, useStore } from './state/store'
+import { DisplayProvider } from './ui/display'
+import { ToastProvider } from './ui/components/Toast'
+import { Nav, type View } from './ui/components/Nav'
+import { Home } from './ui/screens/Home'
+import { Workouts } from './ui/screens/Workouts'
+import { Progress } from './ui/screens/Progress'
+import { Program } from './ui/screens/Program'
+import { Setup } from './ui/screens/Setup'
+import { Workout } from './ui/screens/Workout'
 
-const BODIES: CoachBody[] = ['clay', 'lilac', 'mint', 'sunny', 'pink']
-const BANDS: CoachBand[] = ['teal', 'violet', 'coral', 'sunny', 'pink']
-
-const SWATCH: Record<string, string> = {
-  clay: '#ec7d5e',
-  lilac: '#a68cf2',
-  mint: '#4fc4a9',
-  sunny: '#f5b43a',
-  pink: '#f388ad',
-  teal: '#14b39b',
-  violet: '#7457f5',
-  coral: '#ff6f4f',
-}
-
-export function App() {
-  const [mood, setMood] = useState<Mood>('happy')
-  const [body, setBody] = useState<CoachBody>('clay')
-  const [band, setBand] = useState<CoachBand>('teal')
-
-  const look = { name: 'Clawd', body, band }
-  const active = MOODS.find((m) => m.mood === mood)
+/**
+ * `storage` is injectable so the boot-gate test can drive a real adapter over
+ * an in-memory IndexedDB instead of the app's singleton. Production passes
+ * nothing.
+ */
+export function App({ storage }: { storage?: StorageAdapter } = {}) {
+  const store = useAppStore(storage)
 
   return (
-    <div className="app">
-      <h1>GZCLP Tracker</h1>
-      <p className="mut">
-        Phase 1 — engine and storage are being built. Clawd preview below.
-      </p>
-
-      <section className="card">
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: '132px minmax(0, 1fr)',
-            gap: 12,
-            alignItems: 'center',
-          }}
-        >
-          <Clawd mood={mood} look={look} />
-          <div>
-            <b style={{ fontSize: 17 }}>{mood}</b>
-            <p className="mut" style={{ margin: '2px 0 0' }}>
-              {active?.when}
-            </p>
-            <p className="mut" style={{ margin: '8px 0 0', fontSize: 13 }}>
-              Tap him.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <section className="card">
-        <label>Mood</label>
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
-            gap: 6,
-            marginBottom: 14,
-          }}
-        >
-          {MOODS.map((m) => (
-            <button
-              key={m.mood}
-              className={m.mood === mood ? 'pri' : ''}
-              onClick={() => setMood(m.mood)}
-              style={{ borderRadius: 999, minHeight: 42, padding: 0 }}
-            >
-              {m.mood}
-            </button>
-          ))}
-        </div>
-
-        <label>Body</label>
-        <div style={{ display: 'flex', gap: 8, margin: '4px 0 12px' }}>
-          {BODIES.map((b) => (
-            <button
-              key={b}
-              aria-label={`${b} body`}
-              onClick={() => setBody(b)}
-              style={{
-                width: 40,
-                height: 40,
-                minHeight: 40,
-                padding: 0,
-                borderRadius: '50%',
-                background: SWATCH[b],
-                border: '3px solid var(--card)',
-                boxShadow:
-                  b === body ? '0 0 0 3px var(--ink)' : '0 0 0 1.5px var(--line)',
-              }}
-            />
-          ))}
-        </div>
-
-        <label>Headband</label>
-        <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
-          {BANDS.map((b) => (
-            <button
-              key={b}
-              aria-label={`${b} headband`}
-              onClick={() => setBand(b)}
-              style={{
-                width: 40,
-                height: 40,
-                minHeight: 40,
-                padding: 0,
-                borderRadius: '50%',
-                background: SWATCH[b] ?? '#f06a9a',
-                border: '3px solid var(--card)',
-                boxShadow:
-                  b === band ? '0 0 0 3px var(--ink)' : '0 0 0 1.5px var(--line)',
-              }}
-            />
-          ))}
-        </div>
-      </section>
-    </div>
+    <StoreProvider value={store}>
+      <DisplayProvider unit={store.settings.unit} programUnit={store.program.unit}>
+        <ToastProvider>
+          <Shell />
+        </ToastProvider>
+      </DisplayProvider>
+    </StoreProvider>
   )
 }
+
+/**
+ * Sits inside the providers and reads the store through context rather than
+ * taking it as a prop, so a test can mount it against a fake store.
+ */
+export function Shell() {
+  const { status, active } = useStore()
+  const [view, setView] = useState<View>('home')
+  const [inWorkout, setInWorkout] = useState(false)
+  const [celebrate, setCelebrate] = useState(false)
+  /** Bumped on save so Home remounts and its per-mount latch can fire. */
+  const [homeKey, setHomeKey] = useState(0)
+  const resumedOnce = useRef(false)
+
+  // On the first ready render, drop straight into a workout that was left in
+  // progress — the reference's `view = A ? "workout" : "home"` (line 191).
+  useEffect(() => {
+    if (status !== 'ready' || resumedOnce.current) return
+    resumedOnce.current = true
+    if (active !== null) setInWorkout(true)
+  }, [status, active])
+
+  // Home consumes `celebrate` into local state on mount, so clearing the prop
+  // straight afterwards is harmless and stops a later visit re-firing it.
+  useEffect(() => {
+    if (!celebrate) return
+    const timer = setTimeout(() => setCelebrate(false), 0)
+    return () => clearTimeout(timer)
+  }, [celebrate])
+
+  if (status === 'loading') {
+    return (
+      <div className="app">
+        <p className="mut">Loading…</p>
+      </div>
+    )
+  }
+
+  if (status === 'setup') {
+    return (
+      <div className="app">
+        <Setup />
+      </div>
+    )
+  }
+
+  if (inWorkout && active !== null) {
+    return (
+      <div className="app">
+        <Workout
+          onBack={() => setInWorkout(false)}
+          onSaved={() => {
+            setInWorkout(false)
+            setView('home')
+            setHomeKey((k) => k + 1)
+            setCelebrate(true)
+          }}
+        />
+      </div>
+    )
+  }
+
+  const openWorkout = () => setInWorkout(true)
+
+  return (
+    <>
+      <div className="app">
+        {view === 'home' ? (
+          <Home
+            key={homeKey}
+            now={Date.now()}
+            celebrate={celebrate}
+            onResume={openWorkout}
+            onStarted={openWorkout}
+          />
+        ) : null}
+        {view === 'workouts' ? <Workouts onResume={openWorkout} onStarted={openWorkout} /> : null}
+        {view === 'progress' ? <Progress /> : null}
+        {view === 'program' ? <Program /> : null}
+      </div>
+      <Nav
+        view={view}
+        onChange={(next) => {
+          setView(next)
+          window.scrollTo(0, 0)
+        }}
+      />
+    </>
+  )
+}
+
