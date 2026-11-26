@@ -1,0 +1,11 @@
+/* `.top` — ported byte-for-byte from the reference's CSS (line 27) so that if
+   another screen's stylesheet declares the same class, whichever loads last
+   produces identical layout. */
+
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 14px;
+}

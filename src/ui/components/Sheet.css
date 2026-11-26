@@ -1,0 +1,42 @@
+/* Bottom sheet. Ported from the reference's `.sheet` CSS (129–130).
+   Above everything including the rest timer (z-index 30 vs 20). */
+
+.sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  background: rgba(30, 15, 25, 0.45);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.sheet .pan {
+  background: var(--card);
+  width: 100%;
+  max-width: 640px;
+  /* Capped so the scrim is always visible above it — that's the affordance
+     that says "this closes". */
+  max-height: 88vh;
+  overflow: auto;
+  border-radius: 26px 26px 0 0;
+  padding: 18px 16px calc(env(safe-area-inset-bottom) + 16px);
+  animation: sheet-up 0.22s ease-out;
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(14px);
+    opacity: 0.6;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet .pan {
+    animation: none;
+  }
+}

@@ -1,0 +1,31 @@
+/* Workouts: the responsive card grid and the smaller "other workouts" cards.
+   Ported from the reference (lines 88–91). `.grid2` is kept byte-identical to
+   the original so a duplicate definition elsewhere is harmless. */
+
+.grid2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 12px;
+}
+
+.mini h3 {
+  margin: 0;
+  font-size: 22px;
+}
+/* Solid rules rather than the coral card's dashed ones. */
+.mini .plan li {
+  border-color: var(--line);
+}
+.mini .plan .rx {
+  font-size: 18px;
+}
+
+/* Title on the left, Start on the right. The armed confirm label is long, so
+   the row wraps instead of squeezing the 44px button. */
+.mini-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}

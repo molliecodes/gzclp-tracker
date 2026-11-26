@@ -1,0 +1,25 @@
+/* `.stats` / `.stat` — ported from the reference (lines 60–64). Three tiles
+   across even at 375px: the numbers are short counts, so they fit. */
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.stat {
+  background: var(--card);
+  border: 1.5px solid var(--line);
+  border-radius: 18px;
+  padding: 10px 12px;
+}
+.stat b {
+  display: block;
+  font: 600 28px/1.1 Fredoka, Nunito, sans-serif;
+}
+.stat:nth-child(1) b { color: var(--acc); }
+.stat:nth-child(2) b { color: var(--t2); }
+.stat:nth-child(3) b { color: var(--t3); }
+.stat span {
+  font-size: 13px;
+  color: var(--mut);
+}

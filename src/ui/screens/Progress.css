@@ -1,0 +1,56 @@
+/* Progress: the three summary stats and the recent-sessions list. Ported from
+   the reference's `.pstats` and `.hist` CSS (141–147).
+
+   The reference's markup reuses `.stats` for these three (line 416) while
+   defining `.pstats` for exactly this shape; `.pstats` is used here, since the
+   inset `var(--bg)` panels are what the design intends inside a card. */
+
+.pstats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 6px;
+}
+.pstats div {
+  background: var(--bg);
+  border-radius: 14px;
+  padding: 8px 10px;
+}
+.pstats b {
+  display: block;
+  font: 600 24px/1.1 Fredoka, Nunito, sans-serif;
+}
+
+.hist {
+  padding: 12px 0;
+  border-top: 1.5px solid var(--line);
+}
+.hist-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.hist .ln {
+  font-size: 14px;
+  color: var(--mut);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+}
+/* The name truncates; the sets never do. */
+.hist .ln span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hist .ln span:last-child {
+  white-space: nowrap;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+/* At 390px a 24px Fredoka number plus " lb" is tight in a third of the width;
+   drop a step rather than let it clip. */
+@media (max-width: 380px) {
+  .pstats b { font-size: 20px; }
+}

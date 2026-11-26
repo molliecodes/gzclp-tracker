@@ -1,0 +1,24 @@
+/* Backup card layout. The reference reused `.grid2` for its two export
+   buttons (417); these are local class names so the shared `.grid2` stays
+   owned by one screen. Same shape: side by side when there's room, stacked at
+   390px. */
+
+.backup-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  gap: 8px;
+}
+
+.backup-imports {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+
+/* The file picker's own button is the tap target, so give it room to reach
+   44px on iOS rather than relying on the text line-height. */
+.backup-imports input[type='file'] {
+  padding: 9px 10px;
+  margin-top: 4px;
+}

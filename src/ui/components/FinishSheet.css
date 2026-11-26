@@ -1,0 +1,46 @@
+/* Finish summary rows. Ported from the reference's `.res` CSS (131–133).
+   Columns: tier pill · name + outcome · editable next weight. 88px is enough
+   for "127.5" in the Fredoka numerals without wrapping. */
+
+.res {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 88px;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 0;
+  border-top: 1.5px solid var(--line);
+}
+
+.res .r {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--mut);
+}
+/* Mint for progress, coral for a stage change or reset. A miss is not a
+   failure state here, so it borrows the lead accent rather than the warning
+   red. */
+.res .r.hit {
+  color: var(--ok);
+}
+.res .r.miss {
+  color: var(--acc);
+}
+
+.res .fsh-name {
+  font-size: 15px;
+}
+
+.fsh-title {
+  margin-top: 0;
+}
+.fsh-sub {
+  margin-top: -4px;
+}
+
+/* Save gets twice the width of Back: it is what you came here to do. */
+.fsh-actions {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 8px;
+  margin-top: 14px;
+}

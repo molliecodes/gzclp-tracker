@@ -1,0 +1,77 @@
+/* Workout mode. Ported from the reference's `.wtop` / `.exh` / `.exf` /
+   `.note` CSS (95–99, 110–111).
+
+   The nav is hidden while a workout is in progress (reference line 461), so
+   the sticky header carries Back and Finish instead. */
+
+.wtop {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  /* Negative margins so the bar bleeds to the screen edges out of the padded
+     .app column, then pads itself back in. */
+  background: var(--bg);
+  margin: 0 -14px 12px;
+  padding: calc(env(safe-area-inset-top) + 8px) 14px 8px;
+  border-bottom: 1.5px solid var(--line);
+}
+
+.wtop .ttl {
+  text-align: center;
+  line-height: 1.15;
+}
+.wtop .ttl b {
+  font: 600 22px Fredoka, Nunito, sans-serif;
+}
+/* Tabular numerals: the elapsed time changes every second and must not jiggle
+   the workout letter above it. */
+.wtop .elapsed {
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Tier pill beside a name that is free to wrap onto a second line. */
+.exh {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+  margin-bottom: 10px;
+}
+.exh b {
+  font-size: 17px;
+  line-height: 1.25;
+}
+
+.exf {
+  display: flex;
+  gap: 4px;
+  margin-top: 6px;
+}
+/* Remove-set is deliberately quieter than add-set. */
+.exf .ghost.quiet {
+  color: var(--mut);
+}
+
+.note {
+  font-size: 13px;
+  color: var(--mut);
+  margin-top: 4px;
+}
+
+.wfinish {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+/* Discard sits alone, centred, well below the finish button — it is the one
+   destructive action on the screen and it takes two taps. */
+.wdiscard {
+  text-align: center;
+  margin-top: 10px;
+}

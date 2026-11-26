@@ -27,11 +27,33 @@ export interface Display {
   minPlate: number
   /**
    * Formats a weight for display, converting from the unit it is stored in.
-   * `from` defaults to the display unit, i.e. "this number is already mine".
+   * `from` defaults to the program's unit, which is where most weights on
+   * screen come from.
    */
   weight(value: number, from?: Unit): string
+  /**
+   * Formats a number that is **already in display units** — chart stats and
+   * anything you converted yourself. Without this, callers were passing
+   * `display.unit` into `weight()` to defeat its default, which reads as a
+   * mistake even when it's correct.
+   */
+  format(value: number): string
   /** Converts without formatting — for chart axes and arithmetic. */
   convert(value: number, from?: Unit): number
+  /**
+   * The inverse of `convert`: takes a number the user typed in display units
+   * and returns it in the program's storage unit, ready to persist. Needed by
+   * the finish summary, where an edited next weight has to land on
+   * `ProgramExercise.weight`.
+   */
+  toStorage(value: number): number
+  /**
+   * Parses a user-typed string into a storage-unit number, or null if it
+   * isn't a usable weight. Returns null — not 0 — for blank or junk input, so
+   * a cleared field can fall back to the engine's value instead of writing a
+   * zero that would wreck someone's next session.
+   */
+  parse(text: string): number | null
   /**
    * Per-side plate hint for a barbell lift, or '' for anything else. Takes the
    * weight in its stored unit and renders in the display unit, so the plates
@@ -60,7 +82,14 @@ export function DisplayProvider({
       label: meta.label,
       minPlate: meta.minPlate,
       weight: (value, from = programUnit) => formatWeight(toDisplay(value, from), unit),
+      format: (value) => formatWeight(value, unit),
       convert: (value, from = programUnit) => toDisplay(value, from),
+      toStorage: (value) => convertWeight(value, unit, programUnit),
+      parse: (text) => {
+        const n = Number.parseFloat(text)
+        if (!Number.isFinite(n) || n < 0) return null
+        return convertWeight(n, unit, programUnit)
+      },
       plates: (exerciseName, value, from = programUnit) =>
         plateHint(platesForWeight(exerciseName, toDisplay(value, from), unit)),
     }

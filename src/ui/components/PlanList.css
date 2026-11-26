@@ -1,0 +1,58 @@
+/* `.plan` and the coral `.next` card it sits in — ported from the reference
+   (lines 66–73). */
+
+.next {
+  background: var(--acc);
+  color: #fff;
+  border: 0;
+  padding: 18px 18px 16px;
+  box-shadow: 0 8px 0 -2px color-mix(in srgb, var(--acc) 35%, transparent);
+}
+.next .mut {
+  color: rgba(255, 255, 255, 0.85);
+}
+.next h3 {
+  margin: 0;
+  font-size: 26px;
+}
+.next button.big {
+  background: #fff;
+  color: var(--acc);
+  border-color: #fff;
+}
+
+.plan {
+  list-style: none;
+  margin: 10px 0 14px;
+  padding: 0;
+}
+.plan li {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 0;
+  border-top: 1.5px dashed color-mix(in srgb, currentColor 18%, transparent);
+}
+.plan .rx {
+  font: 600 20px Fredoka, Nunito, sans-serif;
+  white-space: nowrap;
+  text-align: right;
+}
+.plan .rx small {
+  font: 600 13px Nunito, sans-serif;
+  opacity: 0.75;
+  margin-left: 6px;
+}
+
+/* An untiered pill on the coral card (Home's "Up next"). tokens.css defines
+   `.tag.t1`–`.tag.t3` at the same specificity as `.next .tag`, so the tiered
+   variants are restated here to win on source order — that's what the
+   reference does by declaring `.tag.t1` after `.next .tag` (73 then 75). */
+.next .tag {
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
+}
+.next .tag.t1 { background: var(--t1s); color: var(--t1); }
+.next .tag.t2 { background: var(--t2s); color: var(--t2); }
+.next .tag.t3 { background: var(--t3s); color: var(--t3); }

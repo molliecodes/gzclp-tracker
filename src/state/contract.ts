@@ -96,10 +96,23 @@ export interface AppActions {
   // --- settings ---------------------------------------------------------
   updateSettings(patch: Partial<Settings>): void
   /**
-   * Switching the display unit never rewrites history (NOTES §4, B2).
-   * `regridProgram` converts the program's weights and increments onto the new
-   * unit's grid; declining leaves the program in its original unit and
-   * converts only for display.
+   * Switches the unit you lift in.
+   *
+   * **History is never rewritten** (NOTES §4, B2) — every session keeps the
+   * unit it was recorded in and converts at display time. That guarantee is
+   * the whole point and is unaffected by this call.
+   *
+   * The program's *next weights* are different: they have to sit on a grid
+   * you can actually load, so switching re-grids them. `regridProgram: false`
+   * therefore **cancels the switch entirely** rather than leaving the program
+   * in one unit while the UI reads in another.
+   *
+   * That divergence was the original design and it was wrong. Two independent
+   * screen builds hit the same wall: the set-row inputs would show
+   * program-unit numbers under a display-unit header, `previous` values would
+   * convert from the wrong unit, and the plate hint would list plates that
+   * aren't on your bar. The invariant `program.unit === settings.unit` removes
+   * all of it, and the user-facing choice is simply confirm or cancel.
    */
   switchUnit(unit: Unit, regridProgram: boolean): Promise<void>
 

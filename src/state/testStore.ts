@@ -13,6 +13,7 @@
  */
 
 import type {
+  ActiveSet,
   ActiveWorkout,
   Program,
   ProgramExercise,
@@ -147,5 +148,62 @@ export function makeTestStore(overrides: TestStoreOverrides = {}): AppStore {
     sessions: overrides.sessions ?? [],
     active: overrides.active ?? null,
     actions: inertActions(overrides.actions),
+  }
+}
+
+/** One prescribed set, with raw-string inputs as the real store holds them. */
+export function testSet(overrides: Partial<ActiveSet> & { id: string }): ActiveSet {
+  return {
+    prescribedWeight: 150,
+    targetReps: 3,
+    weight: '',
+    reps: '',
+    isAmrap: false,
+    isPrescribed: true,
+    done: false,
+    ...overrides,
+  }
+}
+
+/**
+ * An in-progress workout for screen tests. Both the workout-mode and home
+ * screens need one, and three agents writing three fixtures is how they drift
+ * — `startedAt` defaults to a fixed instant so elapsed-time assertions are
+ * deterministic.
+ */
+export function testActiveWorkout(overrides: Partial<ActiveWorkout> = {}): ActiveWorkout {
+  const startedAt = overrides.startedAt ?? new Date(2030, 2, 1, 18, 0, 0).getTime()
+  return {
+    letter: 'A',
+    startedAt,
+    updatedAt: startedAt,
+    rest: null,
+    exercises: [
+      {
+        id: 'A1',
+        name: 'Test Squat (Barbell)',
+        tier: 1,
+        stage: 0,
+        prescribedWeight: 150,
+        restSeconds: 180,
+        previous: [{ weight: 145, reps: 3 }],
+        sets: Array.from({ length: 5 }, (_, i) =>
+          testSet({ id: `A1-${i}`, isAmrap: i === 4 }),
+        ),
+      },
+      {
+        id: 'A2',
+        name: 'Test Secondary (Barbell)',
+        tier: 2,
+        stage: 0,
+        prescribedWeight: 100,
+        restSeconds: 150,
+        previous: null,
+        sets: Array.from({ length: 3 }, (_, i) =>
+          testSet({ id: `A2-${i}`, targetReps: 10 }),
+        ),
+      },
+    ],
+    ...overrides,
   }
 }

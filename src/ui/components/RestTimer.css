@@ -1,0 +1,97 @@
+/* Rest timer. Ported from the reference's `.rest` block (lines 112–121).
+
+   Fixed to the bottom and above the nav (z-index 20 vs the nav's 10): mid-set
+   you want it under your thumb without hunting for it. The inverted ink panel
+   is the one dark surface in the app in light mode — it reads as a mode you
+   are temporarily in, and it turns mint when rest is up. */
+
+.rest {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  padding: 10px 14px calc(env(safe-area-inset-bottom) + 10px);
+  background: var(--ink);
+  color: var(--bg);
+  display: none;
+  border-radius: 22px 22px 0 0;
+}
+.rest.on {
+  display: block;
+}
+
+.rest .in {
+  max-width: 640px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+}
+
+/* Tabular numerals so the digits don't shuffle sideways as they count down. */
+.rest .clock {
+  font: 600 40px/1 Fredoka, Nunito, sans-serif;
+  min-width: 86px;
+  font-variant-numeric: tabular-nums;
+}
+
+.rest .restlbl {
+  font-size: 14px;
+  opacity: 0.8;
+}
+
+.rest .bar {
+  height: 8px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--bg) 22%, transparent);
+  overflow: hidden;
+  margin-top: 6px;
+}
+.rest .bar i {
+  display: block;
+  height: 100%;
+  background: var(--acc);
+  border-radius: 4px;
+}
+
+.rest .restbtns {
+  display: flex;
+  gap: 4px;
+}
+.rest button {
+  background: transparent;
+  color: var(--bg);
+  border-color: color-mix(in srgb, var(--bg) 30%, transparent);
+  padding: 0 10px;
+}
+/* Muted reads as dimmed rather than as a different glyph — one less thing to
+   decode between sets. */
+.rest button.muted {
+  opacity: 0.45;
+}
+
+.rest.over {
+  background: var(--ok);
+  color: #fff;
+}
+.rest.over button {
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.5);
+}
+/* Nothing left to show progress of. */
+.rest.over .bar {
+  display: none;
+}
+
+/* 375px: the clock gives up its reserved width before the buttons shrink. */
+@media (max-width: 380px) {
+  .rest .clock {
+    font-size: 34px;
+    min-width: 72px;
+  }
+  .rest button {
+    padding: 0 7px;
+  }
+}

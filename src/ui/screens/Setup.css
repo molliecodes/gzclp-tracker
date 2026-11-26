@@ -1,0 +1,75 @@
+/* ---------------------------------------------------------------------------
+   First-run setup. No reference to port — the prototype has no setup flow
+   (NOTES §2.2) — so this reuses the token classes (.card, .mut, .tag, button
+   .big/.pri/.ghost) and adds only the layout the steps need.
+
+   Scoped under `.setup` so nothing here can reach another agent's screen.
+   --------------------------------------------------------------------------- */
+
+.setup .top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.setup .pfield label {
+  margin-bottom: 2px;
+}
+
+.setup .card > .mut {
+  margin: 6px 0 12px;
+}
+
+/* Stacked full-width choices (the unit picker). */
+.setup .choices {
+  display: grid;
+  gap: 8px;
+  margin: 6px 0 0;
+}
+
+/* Back / Next. Next is the wider one — it's the forward path. */
+.setup .row2 {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.setup .row2 button {
+  min-height: 50px;
+}
+
+/* One starting-weight row: lift on the left, a narrow number box on the
+   right. 104px keeps the box comfortably over 44px wide at 390px while
+   leaving room for a long lift name to wrap rather than truncate. */
+.setup .wrow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 104px;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 0;
+  border-top: 1.5px solid var(--line);
+}
+.setup .wname {
+  font-weight: 700;
+  font-size: 15px;
+}
+.setup .wrow .mut {
+  margin: 2px 0 0;
+}
+
+.setup input[type='file'] {
+  /* File inputs ignore most box styling; height and padding still land, and
+     16px type keeps iOS from zooming the viewport on focus. */
+  padding: 10px;
+  height: auto;
+  min-height: 48px;
+}
+
+.setup .warnline {
+  color: var(--warn);
+  font-size: 14px;
+  font-weight: 700;
+  margin: 6px 0 0;
+}

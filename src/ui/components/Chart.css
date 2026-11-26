@@ -1,0 +1,33 @@
+/* `.fig` / `.legend` — ported from the reference (lines 138–140).
+
+   The SVG is absolutely positioned inside a min-height box: that is what gives
+   the chart a measurable size to observe, and what keeps a redraw from
+   changing the page height and re-triggering the observer. */
+
+.fig {
+  position: relative;
+  min-height: 260px;
+}
+.fig > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.legend {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: var(--mut);
+  margin: 6px 0 8px;
+}
+.legend i {
+  display: inline-block;
+  width: 12px;
+  height: 4px;
+  border-radius: 2px;
+  margin-right: 6px;
+  vertical-align: middle;
+}
