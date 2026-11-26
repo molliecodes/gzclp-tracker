@@ -1,0 +1,88 @@
+/* Clawd — the home-screen coach. Animation ported from the reference's coach
+   character (lines 34–58): a slow idle bob, a squash-and-stretch jump on tap,
+   and a confetti burst. Geometry is Clawd's, timings are the reference's. */
+
+.clawd {
+  width: 132px;
+  height: auto;
+  display: block;
+}
+
+/* transform-origin sits at Clawd's feet so the bob pivots on the ground
+   rather than around the middle of the body. */
+.clawd-bob {
+  animation: clawd-bob 2.6s ease-in-out infinite;
+  transform-origin: 75px 126px;
+}
+
+@keyframes clawd-bob {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  50% { transform: translateY(-5px) rotate(-1.5deg); }
+}
+
+/* Squash on the way up, stretch on the landing. */
+.clawd.is-jumping .clawd-bob {
+  animation: clawd-jump 0.65s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+
+@keyframes clawd-jump {
+  0% { transform: translateY(0) scale(1, 1); }
+  30% { transform: translateY(-22px) scale(0.94, 1.07); }
+  62% { transform: translateY(0) scale(1.09, 0.91); }
+  100% { transform: translateY(0) scale(1, 1); }
+}
+
+/* The tap target. Deliberately overrides the global button styling — this is a
+   character you poke, not a button, so it gets no border, fill or press-scale
+   (the jump animation is the press feedback). */
+.clawd-tap {
+  position: relative;
+  background: none;
+  border: 0;
+  padding: 0;
+  min-height: 0;
+  border-radius: 24px;
+  cursor: pointer;
+  line-height: 0;
+}
+.clawd-tap:active {
+  transform: none;
+}
+
+.clawd-confetti {
+  position: absolute;
+  width: 8px;
+  height: 12px;
+  border-radius: 2px;
+  pointer-events: none;
+  z-index: 3;
+  animation: clawd-conf 1.4s cubic-bezier(0.2, 0.7, 0.4, 1) forwards;
+}
+
+@keyframes clawd-conf {
+  0% { transform: translate(0, 0) rotate(0); opacity: 1; }
+  70% { opacity: 1; }
+  100% {
+    transform: translate(var(--dx), var(--dy)) rotate(var(--r));
+    opacity: 0;
+  }
+}
+
+/* The sleepy "z z". Fredoka to match the numerals elsewhere. */
+.clawd-zz {
+  font: 600 15px Fredoka, Nunito, sans-serif;
+}
+
+@media (max-width: 380px) {
+  .clawd { width: 104px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clawd-bob,
+  .clawd.is-jumping .clawd-bob {
+    animation: none;
+  }
+  .clawd-confetti {
+    display: none;
+  }
+}
