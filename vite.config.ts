@@ -4,9 +4,10 @@ import react from '@vitejs/plugin-react'
 export default defineConfig({
   plugins: [react()],
   server: {
-    // `host: true` so the dev server is reachable from a phone on the same
-    // Wi-Fi — that's how this gets tested at the end of phase 2.
-    host: true,
+    // Explicitly 0.0.0.0 rather than `host: true`, which bound IPv6-only here
+    // and made the printed LAN URL time out from an iPhone while localhost
+    // worked fine. Testing on a real phone is the whole point of phase 2.
+    host: '0.0.0.0',
     port: 5173,
   },
   test: {
