@@ -337,3 +337,37 @@ The Clawd component consumes a `MoodState` and never computes one.
   assuming parity with local.
 - **Pep talk** (phase 4): prompt must use `Settings.userName` and
   `Settings.coach.name`. The reference's `coachPrompt` (350) hardcodes a name.
+
+---
+
+## 10. Phase 2 handover
+
+Open decisions and the one genuinely risky gap, recorded so the phase-2 agents
+don't each answer them differently.
+
+**The finish write-back is the highest-risk unwritten code.** Phase 1 tests
+`evaluate()` per exercise, but nothing yet calls `evaluateWorkout()` and
+*applies* its results: assigning `nextWeight`/`nextStage`/`nextBase` back onto
+each `ProgramExercise`, building the `Session`, and writing both. A correct
+engine still corrupts the program if that write-back is wrong, and it's the
+one place where an off-by-one in `base` silently changes next week's weights.
+Assign it to **one** agent, with tests that drive a whole workout through
+start → log → finish → re-read.
+
+**Session ids must be minted through `data/sessionId.ts`.** `Session.startedAt`
+is minute-granular (see the doc on the field). The save path calls
+`sessionStartedAt()` and `appSessionId()`; nothing should build an `app:` id by
+hand. `sessionId.test.ts` pins the export/re-import round trip.
+
+**Exact-string exercise matching is intentional in `bestBefore` too**, not just
+`prevSets`. `Bench Press (Dumbbell)` and `Bench Press (Barbell)` are different
+exercises, so a dumbbell best never suppresses a barbell PR. Do not "improve"
+either into fuzzy or cross-equipment matching.
+
+**Units are threaded through the engine as explicit parameters** — `moodNow`
+takes both the program's unit and the display unit, and `bestBefore` takes a
+comparison unit. That's correct but verbose, and if five screens each pass
+units into engine calls it will drift. Phase 2 should put a single display
+boundary in the UI layer (one place that converts storage units to display
+units) so screens never pass a unit into an engine call. Decide this before
+building the screens, not after.

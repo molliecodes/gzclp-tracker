@@ -11,6 +11,7 @@
 
 import type { LoggedSet, Session, SessionExercise, SessionLetter, Unit } from '../../types'
 import { cellByName, headerIndex, isEmptyRow, tokenizeCsv, toNumber } from './tokenize'
+import { appSessionId } from '../sessionId'
 
 export interface HevyImportResult {
   sessions: Session[]
@@ -243,7 +244,10 @@ export function parseHevyCsv(csvText: string): HevyImportResult {
       // app itself would mint makes that path upsert too.
       const source = cellByName(row, columns, 'source').trim().toLowerCase() === 'app' ? 'app' : 'hevy'
       draft = {
-        id: source === 'app' ? `app:${start.epoch}` : hevySessionId(title, start.iso),
+        // `appSessionId` floors to the minute, which is a no-op on `start.epoch`
+        // (parsed from a minute-granular timestamp) but keeps the two id paths
+        // provably identical rather than coincidentally so.
+        id: source === 'app' ? appSessionId(start.epoch) : hevySessionId(title, start.iso),
         startedAt: start.epoch,
         date: start.iso,
         letter: letterFromTitle(title),

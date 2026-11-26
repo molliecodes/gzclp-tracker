@@ -186,6 +186,16 @@ export interface Session {
    * `hevySessionId` in data/csv/hevy.ts.
    */
   id: string
+  /**
+   * **Minute-granular.** Mint it with `sessionStartedAt()` from
+   * data/sessionId.ts, not a raw `Date.now()`. A CSV export only renders
+   * timestamps to the minute, so storing seconds here would make the id the
+   * app writes differ from the one a re-import rebuilds — and re-importing
+   * our own export would double the user's history.
+   *
+   * Distinct from `ActiveWorkout.startedAt`, which keeps full precision
+   * because the elapsed clock and `minutes` are measured from it.
+   */
   startedAt: number
   /** Local ISO to the minute, matching `Program.lastDate`. */
   date: string
