@@ -159,9 +159,18 @@ then, T2 only, keyed off the stage that was evaluated:
    `base` means "most recent 3×10 weight", not "last successful one". Ported
    as written.
 4. **The `||`-zero trap** (250). `num(nb || x.tw)` falls through to the current
-   weight when `base` is 0 *or* undefined, which can reset a failing lifter
-   *higher* than the weight they just missed. Treat 0 and undefined alike and
-   clamp the result so a reset never exceeds the weight that was missed.
+   weight when `base` is 0 *or* undefined, and *then* adds two increments —
+   resetting a failing lifter above the weight they just missed, with no 3×10
+   history to justify it. Treat 0 and undefined alike, and when `base` is
+   unknown restart 3×10 at the missed weight instead.
+
+   **Corrected.** An earlier revision of this file called for clamping the
+   result so a reset could *never* exceed the missed weight. That was wrong:
+   with a known `base`, `base + 2 × increment` legitimately lands above the
+   missed weight whenever few hits happened at 3×8/3×6, and that is textbook
+   GZCLP. The clamp now applies only to the unknown-`base` fallback. Pinned by
+   a test either way, since the two readings differ on real inputs
+   (`base` 140, missed at 145, increment 5 → 150, not 145).
 5. **`increment` of 0** (B5). The program editor writes `num(value)` on every
    keystroke (538), so clearing the field stores 0 and progression silently
    stops forever. Clamp to the unit's minimum plate on blur.
@@ -247,16 +256,20 @@ can change colour if the program is edited — that's the reference's behaviour.
   a junk exercise from the trailing line.
 - Workout rows quote dates containing commas — `"16 Mar 2026, 17:36"` — so
   splitting on `,` shifts every later column. Use a real parser.
-- Titles are `Gzclp A`…`Gzclp D` plus 20 `Other workout` rows → letter `'-'`.
+- Titles are `Gzclp A`…`Gzclp D` plus 20 `Other workout` **rows**, which are a
+  single session — the real file yields letters A:18 B:17 C:17 D:16 and one
+  `'-'`, for 69 sessions from 1256 rows. Don't let anyone "fix" that to 20.
 
 **Import must be header-name-driven**, never positional, to accept both
 `weight_lbs` and `weight_kg`, and the legacy program headers
 `next_weight_lbs` / `add_lbs` / `t2_reset_base_lbs`.
 
 Also needed: stage strings round-trip as `5x3+` / `3x8` / `10x1+` (the exporter
-does `.replace("×","x")`, line 489) so the importer needs the reverse map per
-tier; `T1` → tier 1; workout rows group into sessions by (title, start_time);
-`minutes` comes from `end_time − start_time`.
+does `.replace("×","x")`, line 489) and `T1` → tier 1. **Both parsers live in
+the engine** — `parseStageLabel(tier, raw)` and `parseTier(raw)` in
+`engine/schemes.ts` — so the importer calls them rather than carrying its own
+copy. Workout rows group into sessions by (title, start_time); `minutes` comes
+from `end_time − start_time`.
 
 **Idempotency (B1).** `Session.id` is deterministic — app sessions
 `app:<startedAt>`, imported ones a stable key from (title, start_time) — and
@@ -269,7 +282,28 @@ That is not evidence the importer is ready for friends. Real Hevy exports carry
 `warmup` / `dropset` / `failure` set types and blank weights for bodyweight
 work. Skip non-`normal` set types on import — counting a warmup as a working
 set would inflate both "previous" and the chart's heaviest-set line — and
-coerce blank weights to 0.
+coerce blank weights to 0 so bodyweight sets keep their real rep count.
+
+Two further import decisions, both found by testing against the real file:
+
+- **Honour the `source` column.** The exporter writes `app` or `hevy` per row
+  (line 484). Rows marked `app` are re-assigned the `app:<startedAt>` id this
+  app would have minted itself. Without that, a user re-importing *our own*
+  export — which is exactly what happens on a new phone — gets every
+  app-logged session back under a fresh `hevy:` id beside the original, which
+  is B1 again through a door the id scheme didn't cover.
+- **Drop rows with neither usable weight nor reps.** A duration-only row
+  (plank, treadmill) carries its payload in `duration_seconds`; importing it as
+  `{0, 0}` plants a zero-weight point on the progress chart and shows "0 × 0"
+  as the previous set. Bodyweight work with a real rep count still imports at
+  weight 0, which is correct.
+
+**Known limits** (not handled, recorded so nobody rediscovers them): supersets
+are flattened, since `superset_id` is ignored and rows merge by exercise title;
+month names are matched against English abbreviations, so a localised export's
+dates fail to parse and those rows are skipped; decimal commas (`82,5`) parse
+as `82`. All three are fine for the exports we've seen and would need real
+non-English sample data to fix properly.
 
 ---
 
@@ -280,7 +314,7 @@ two phase-2 agents invent their own version of the same calculation.
 
 | File | Contents | Reference |
 |---|---|---|
-| `engine/schemes.ts` | ladders, stage labels, `nextLetter` | 169–178, 231 |
+| `engine/schemes.ts` | ladders, stage labels, `parseStageLabel`, `parseTier`, `clampStage`, `nextLetter` | 169–178, 231, 489 |
 | `engine/units.ts` | unit metadata, rounding, conversion | 176 |
 | `engine/plates.ts` | per-side plate breakdown | 185–186 |
 | `engine/progression.ts` | `evaluate` | 239–255 |

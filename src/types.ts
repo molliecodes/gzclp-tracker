@@ -180,7 +180,10 @@ export interface Session {
   /**
    * Deterministic, so re-importing the same CSV upserts instead of appending
    * a duplicate history. App sessions use `app:<startedAt>`; imported ones a
-   * stable key derived from (title, start_time). See data/csv/import.ts.
+   * stable key derived from (title, start_time). The import side honours the
+   * export's `source` column and rebuilds the `app:` form for rows this app
+   * wrote, so re-importing our own export upserts too. Scheme documented on
+   * `hevySessionId` in data/csv/hevy.ts.
    */
   id: string
   startedAt: number
