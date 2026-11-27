@@ -521,6 +521,15 @@ export function createAppStore(options: CreateAppStoreOptions = {}): AppStoreEng
       if (s.active === null) {
         throw new Error('saveWorkout: no workout is in progress')
       }
+      // Refuse an empty workout. The reference's `finishSave` (256–267) has no
+      // such guard, so tapping Finish without checking anything off writes a
+      // zero-set session into history *and* advances `program.last`, costing
+      // the user their place in the A→B→C→D cycle for a workout they never
+      // did. Discard is the action that case wants. The Workout screen
+      // disables Finish for the same reason; this is the backstop.
+      if (!s.active.exercises.some((ex) => ex.sets.some((set) => set.done))) {
+        throw new Error('saveWorkout: nothing was logged — discard the workout instead')
+      }
       const active = s.active
       const results = evaluateWorkout(active, s.program)
       const resultsById = new Map(results.map((r) => [r.exerciseId, r]))

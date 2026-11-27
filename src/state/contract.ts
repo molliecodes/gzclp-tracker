@@ -142,7 +142,14 @@ export interface AppActions {
   previewFinish(): EvaluateResult[]
   /**
    * Applies progression and saves. `weightOverrides` is keyed by exercise id,
-   * carrying any next-weight the user edited on the summary.
+   * carrying any next-weight the user edited on the summary — in the
+   * program's unit, since that is where the values land.
+   *
+   * **Rejects when nothing was logged.** Saving an empty workout would write a
+   * zero-set session and still advance `program.last`, which costs the user
+   * their place in the rotation for a workout they never did. Screens should
+   * disable Finish in that state and offer Discard; this rejection is the
+   * backstop, not the user-facing path.
    */
   saveWorkout(weightOverrides: Record<string, number>): Promise<SaveOutcome>
 

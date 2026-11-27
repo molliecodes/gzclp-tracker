@@ -109,6 +109,27 @@ function mount(overrides: TestStoreOverrides = {}) {
   })
 }
 
+/**
+ * A workout with one set already checked off. Finish is refused while nothing
+ * is logged — saving an empty workout would write a zero-set session and still
+ * advance the rotation — so any test that opens the finish sheet needs at
+ * least one completed set to get there.
+ */
+function makeActiveWithOneSetDone(): ActiveWorkout {
+  const base = makeActive()
+  const first = base.exercises[0]
+  if (first === undefined) throw new Error('fixture bug: no exercises')
+  const firstSet = first.sets[0]
+  if (firstSet === undefined) throw new Error('fixture bug: no sets')
+  return {
+    ...base,
+    exercises: [
+      { ...first, sets: [{ ...firstSet, done: true, weight: '120', reps: '3' }, ...first.sets.slice(1)] },
+      ...base.exercises.slice(1),
+    ],
+  }
+}
+
 // Vitest runs without `globals: true`, so Testing Library's automatic cleanup
 // never registers itself — without this, every render stays in the document
 // and queries match across tests.
@@ -280,7 +301,10 @@ describe('Workout screen', () => {
         },
         newBests: [],
       }))
-      mount({ actions: { previewFinish: () => results, saveWorkout } })
+      mount({
+        active: makeActiveWithOneSetDone(),
+        actions: { previewFinish: () => results, saveWorkout },
+      })
 
       fireEvent.click(screen.getByRole('button', { name: 'Finish workout' }))
       const dialog = screen.getByRole('dialog', { name: 'Workout summary' })
@@ -296,9 +320,38 @@ describe('Workout screen', () => {
       expect(saveWorkout).toHaveBeenCalledWith({ e1: 130, e2: 80, e3: 40 })
     })
 
+    // Deliberate divergence from the reference, whose `finishSave` (256-267)
+    // has no guard: saving an empty workout writes a zero-set session AND
+    // advances program.last, so an accidentally-started workout silently costs
+    // the user their place in the A-B-C-D rotation. Discard is that case.
+    it('refuses Finish while nothing is logged, and points at Discard', () => {
+      mount({ actions: { previewFinish: () => results } })
+      const header = screen.getByRole('button', { name: 'Finish' })
+      const bottom = screen.getByRole('button', { name: 'Finish workout' })
+      if (!(header instanceof HTMLButtonElement) || !(bottom instanceof HTMLButtonElement)) {
+        throw new Error('not buttons')
+      }
+      expect(header.disabled).toBe(true)
+      expect(bottom.disabled).toBe(true)
+      expect(screen.getByText(/Nothing logged yet/)).toBeTruthy()
+      // Discard stays available — it is the action this state wants.
+      expect(screen.getByRole('button', { name: 'Discard workout' })).toBeTruthy()
+    })
+
+    it('enables Finish as soon as one set is checked off', () => {
+      mount({ active: makeActiveWithOneSetDone(), actions: { previewFinish: () => results } })
+      const bottom = screen.getByRole('button', { name: 'Finish workout' })
+      if (!(bottom instanceof HTMLButtonElement)) throw new Error('not a button')
+      expect(bottom.disabled).toBe(false)
+      expect(screen.queryByText(/Nothing logged yet/)).toBeNull()
+    })
+
     it('closes without saving on Back', () => {
       const saveWorkout = vi.fn()
-      mount({ actions: { previewFinish: () => results, saveWorkout } })
+      mount({
+        active: makeActiveWithOneSetDone(),
+        actions: { previewFinish: () => results, saveWorkout },
+      })
       fireEvent.click(screen.getByRole('button', { name: 'Finish' }))
       fireEvent.click(screen.getByRole('button', { name: 'Back' }))
       expect(screen.queryByRole('dialog')).toBeNull()

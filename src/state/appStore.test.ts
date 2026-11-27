@@ -469,13 +469,19 @@ describe('saveWorkout: session, program.last, and previous-sets handoff', () => 
     expect(session.exercises[0]?.sets).toHaveLength(2)
   })
 
-  it('a workout with nothing completed still saves (an empty session), and does not throw', async () => {
+  // The reference saves an empty workout happily (`finishSave`, 256–267, has
+  // no guard), which writes a zero-set session AND advances the rotation — so
+  // an accidentally-started workout silently costs you your place in the
+  // cycle. Deliberately diverged: Finish is refused and Discard is the action
+  // for that case. The Workout screen disables the button; this is the
+  // backstop.
+  it('a workout with nothing completed is refused, and stays in progress', async () => {
     const seed = program({ workouts: { A: [exercise({ id: 'A1', tier: 1, weight: 150, stage: 0 })], B: [], C: [], D: [] } })
     const engine = await readyEngine(seed)
     engine.actions.startWorkout('A')
-    const { session } = await engine.actions.saveWorkout({})
-    expect(session.exercises).toHaveLength(0)
-    expect(engine.getState().active).toBeNull()
+    await expect(engine.actions.saveWorkout({})).rejects.toThrow(/nothing was logged/)
+    // A refused save must not discard the workout out from under the user.
+    expect(engine.getState().active).not.toBeNull()
   })
 })
 
@@ -935,5 +941,35 @@ describe('resetEverything', () => {
     const reread = await storage.hydrate()
     expect(reread.program).toBeNull()
     expect(reread.sessions).toEqual([])
+  })
+})
+
+describe('saveWorkout refuses an empty workout', () => {
+  it('rejects, writes no session, and leaves the rotation alone', async () => {
+    const seed = program({
+      last: 'A',
+      workouts: {
+        A: [],
+        B: [exercise({ id: 'B1', tier: 1, weight: 100, stage: 0, increment: 5 })],
+        C: [],
+        D: [],
+      },
+    })
+    const engine = await readyEngine(seed)
+    engine.actions.startWorkout('B')
+
+    // Nothing checked off.
+    await expect(engine.actions.saveWorkout({})).rejects.toThrow(/nothing was logged/)
+
+    const after = engine.getState()
+    // The workout is still in progress — a failed save must not discard it.
+    expect(after.active).not.toBeNull()
+    expect(after.sessions).toHaveLength(0)
+    // And the rotation hasn't moved: next up is still B, not C.
+    expect(after.program.last).toBe('A')
+
+    const reread = await storage.hydrate()
+    expect(reread.sessions).toHaveLength(0)
+    expect(reread.program?.last ?? 'A').toBe('A')
   })
 })

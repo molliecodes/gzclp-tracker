@@ -127,6 +127,15 @@ export function Workout({ onBack, onSaved }: WorkoutProps) {
     fn()
   }
 
+  /**
+   * Nothing checked off means there is nothing to finish. The reference saves
+   * anyway (`finishSave`, 256–267, has no guard), which writes an empty
+   * session into your history and advances the A→B→C→D rotation as though you
+   * had trained — so an accidentally-started workout silently costs you your
+   * place in the cycle. Discard is what that case wants.
+   */
+  const anyLogged = active.exercises.some((exercise) => exercise.sets.some((set) => set.done))
+
   const openFinish = () => act(() => setResults(actions.previewFinish()))
 
   /**
@@ -174,7 +183,7 @@ export function Workout({ onBack, onSaved }: WorkoutProps) {
           <b>Workout {active.letter}</b>
           <ElapsedClock startedAt={active.startedAt} className="mut num" />
         </div>
-        <button type="button" className="pri" onClick={openFinish}>
+        <button type="button" className="pri" onClick={openFinish} disabled={!anyLogged}>
           Finish
         </button>
       </header>
@@ -249,9 +258,15 @@ export function Workout({ onBack, onSaved }: WorkoutProps) {
       })}
 
       <div className="wfinish">
-        <button type="button" className="pri big" onClick={openFinish}>
+        <button type="button" className="pri big" onClick={openFinish} disabled={!anyLogged}>
           Finish workout
         </button>
+        {!anyLogged && (
+          <p className="mut" style={{ margin: '8px 0 0', textAlign: 'center' }}>
+            Nothing logged yet. Check off a set, or discard this workout — finishing an empty
+            one would still move you on to the next workout.
+          </p>
+        )}
       </div>
       <div className="wdiscard">
         <button type="button" className="danger ghost" onClick={discard}>
