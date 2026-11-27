@@ -32,7 +32,7 @@ import type {
 } from '../types'
 import type { AppActions, AppState, AppStore, ImportSummary, SaveOutcome, SetupInput } from './contract'
 import { scheme } from '../engine/schemes'
-import { convertWeight, roundToIncrement, unitMeta } from '../engine/units'
+import { convertWeight, formatNumber, roundToIncrement, unitMeta } from '../engine/units'
 import { evaluateWorkout } from '../engine/progression'
 import { newBests, prevSets } from '../engine/stats'
 import { isoLocal } from '../engine/format'
@@ -396,7 +396,15 @@ export function createAppStore(options: CreateAppStoreOptions = {}): AppStoreEng
           id: freshId('set'),
           prescribedWeight: pe.weight,
           targetReps: sch.reps,
-          weight: '',
+          // Prefilled with the prescribed weight, as the reference does
+          // (`w: e.w`, line 236) — the number you're about to load should be
+          // on screen before you lift, not appear after you tick the set off.
+          // `formatNumber` so a converted 82.50000000000001 doesn't land in
+          // the input.
+          weight: formatNumber(pe.weight),
+          // Reps stay empty on purpose: the target is shown as the input's
+          // placeholder (reference line 396) and you log what you actually
+          // did, which for an AMRAP set is the whole point.
           reps: '',
           isAmrap: pe.tier !== 2 && i === sch.sets - 1,
           isPrescribed: true,
@@ -479,7 +487,7 @@ export function createAppStore(options: CreateAppStoreOptions = {}): AppStoreEng
           id: freshId('set'),
           prescribedWeight: ex.prescribedWeight,
           targetReps: last !== undefined ? last.targetReps : first?.targetReps ?? 0,
-          weight: last !== undefined ? last.weight : String(ex.prescribedWeight),
+          weight: last !== undefined ? last.weight : formatNumber(ex.prescribedWeight),
           reps: '',
           isAmrap: false,
           isPrescribed: false,

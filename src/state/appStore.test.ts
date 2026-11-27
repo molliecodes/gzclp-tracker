@@ -973,3 +973,63 @@ describe('saveWorkout refuses an empty workout', () => {
     expect(reread.program?.last ?? 'A').toBe('A')
   })
 })
+
+describe('startWorkout prefills the set rows', () => {
+  // The reference seeds every set with `w: e.w` (line 236). Shipping them
+  // blank meant you had to tick a set off before the app would tell you what
+  // to load — backwards for something you read mid-set.
+  it('prefills each set weight with the prescription, and leaves reps empty', async () => {
+    const seed = program({
+      workouts: {
+        A: [exercise({ id: 'A1', tier: 1, weight: 155, stage: 0 })],
+        B: [],
+        C: [],
+        D: [],
+      },
+    })
+    const engine = await readyEngine(seed)
+    engine.actions.startWorkout('A')
+
+    const sets = engine.getState().active?.exercises[0]?.sets ?? []
+    expect(sets.length).toBeGreaterThan(0)
+    for (const set of sets) {
+      expect(set.weight).toBe('155')
+      // Reps are what you actually did; the target is a placeholder.
+      expect(set.reps).toBe('')
+    }
+  })
+
+  it('formats a fractional weight cleanly rather than leaking float noise', async () => {
+    const seed = program({
+      unit: 'kg',
+      workouts: {
+        A: [exercise({ id: 'A1', tier: 3, weight: 37.5, stage: 0, increment: 2.5 })],
+        B: [],
+        C: [],
+        D: [],
+      },
+    })
+    const engine = await readyEngine(seed)
+    engine.actions.startWorkout('A')
+    expect(engine.getState().active?.exercises[0]?.sets[0]?.weight).toBe('37.5')
+  })
+
+  it('an added set copies the prefilled weight rather than inheriting a blank', async () => {
+    const seed = program({
+      workouts: {
+        A: [exercise({ id: 'A1', tier: 1, weight: 155, stage: 0 })],
+        B: [],
+        C: [],
+        D: [],
+      },
+    })
+    const engine = await readyEngine(seed)
+    engine.actions.startWorkout('A')
+    engine.actions.addSet(0)
+
+    const sets = engine.getState().active?.exercises[0]?.sets ?? []
+    const added = sets[sets.length - 1]
+    expect(added?.isPrescribed).toBe(false)
+    expect(added?.weight).toBe('155')
+  })
+})
