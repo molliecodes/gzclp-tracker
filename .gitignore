@@ -1,8 +1,8 @@
 # ---------------------------------------------------------------------------
 # Personal data and the reference prototype. NEVER COMMIT.
 # _reference/ holds the original artifact (which has embedded personal seed +
-# workout history) and real Hevy/program CSV exports. Mollie's data enters the
-# app through CSV import at runtime, exactly like any other user's.
+# workout history) and real Hevy/program CSV exports. Your training data enters
+# the app through CSV import at runtime and lives only on your own device.
 # ---------------------------------------------------------------------------
 _reference/
 *.csv

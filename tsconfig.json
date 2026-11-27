@@ -5,7 +5,9 @@
     "module": "ESNext",
     "moduleResolution": "bundler",
     "jsx": "react-jsx",
-    "types": ["vite/client"],
+    // "node" is here for vite.config.ts, which reads process.env to let a
+    // different host override the Pages base path.
+    "types": ["vite/client", "vite-plugin-pwa/react", "node"],
 
     "strict": true,
     "noUnusedLocals": true,

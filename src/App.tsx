@@ -26,6 +26,7 @@ import { StoreProvider, useStore } from './state/store'
 import { DisplayProvider } from './ui/display'
 import { ToastProvider } from './ui/components/Toast'
 import { Nav, type View } from './ui/components/Nav'
+import { UpdatePrompt } from './ui/components/UpdatePrompt'
 import { Home } from './ui/screens/Home'
 import { Workouts } from './ui/screens/Workouts'
 import { Progress } from './ui/screens/Progress'
@@ -46,6 +47,9 @@ export function App({ storage }: { storage?: StorageAdapter } = {}) {
       <DisplayProvider unit={store.settings.unit} programUnit={store.program.unit}>
         <ToastProvider>
           <Shell />
+          {/* Outside Shell so it survives every screen change, and inside the
+              providers so it can see whether a workout is running. */}
+          <UpdatePrompt />
         </ToastProvider>
       </DisplayProvider>
     </StoreProvider>

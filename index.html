@@ -4,18 +4,32 @@
     <meta charset="utf-8" />
     <!-- viewport-fit=cover is what makes env(safe-area-inset-*) work on iPhone -->
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+
+    <!-- Tints the iOS status bar and the Android task switcher to match the
+         app's own background, so the chrome doesn't frame it in white. -->
     <meta name="theme-color" content="#fff4ea" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#1b1420" media="(prefers-color-scheme: dark)" />
+
     <title>GZCLP Tracker</title>
-    <!-- TODO(phase 3): self-host these. A Google Fonts <link> cannot be
-         service-worker cached cross-origin reliably, so an offline launch
-         would fall back to system-ui and lose the Fredoka/Nunito look. -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700;800&display=swap"
-      rel="stylesheet"
-    />
+    <meta name="description" content="A GZCLP workout tracker that works offline at the gym." />
+
+    <!-- Added to Home Screen on iOS. `apple-mobile-web-app-capable` is the
+         deprecated spelling but still the one iOS honours, so both ship.
+         Status bar stays `default` rather than black-translucent: translucent
+         would run the peach background under white status text. -->
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="GZCLP" />
+
+    <!-- iOS ignores the manifest's icons for the home screen and uses this.
+         Vite rewrites the leading slash to the deploy base at build time. -->
+    <link rel="apple-touch-icon" href="/apple-touch-icon-180.png" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+
+    <!-- Fonts are self-hosted and imported through the bundle (see
+         src/ui/styles/fonts.css); a Google Fonts <link> is cross-origin and
+         not reliably precacheable, so an offline launch lost the typography. -->
   </head>
   <body>
     <div id="root"></div>

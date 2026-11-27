@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!--
+    Maskable variant of icon.svg.
+
+    Android crops launcher icons to whatever shape the launcher wants — circle,
+    squircle, teardrop — and only guarantees the centre 80% survives. The same
+    art is therefore scaled to ~72% about the centre so Clawd's feet and the
+    band tail stay inside that safe zone instead of being shaved off.
+
+    Kept as a separate file rather than generated from the other one: the two
+    have genuinely different framing, and a reader comparing them should see
+    that immediately.
+  -->
+  <defs>
+    <clipPath id="body-m">
+      <rect x="96" y="150" width="320" height="200" rx="52" />
+    </clipPath>
+  </defs>
+
+  <rect width="512" height="512" fill="#fff4ea" />
+
+  <!-- Same 21px centring nudge as icon.svg, applied before the safe-zone
+       scale so both variants frame Clawd identically. -->
+  <g transform="translate(256 256) scale(0.72) translate(-256 -277)">
+    <rect x="140" y="330" width="46" height="74" rx="23" fill="#cf6246" />
+    <rect x="326" y="330" width="46" height="74" rx="23" fill="#cf6246" />
+    <rect x="196" y="336" width="46" height="68" rx="23" fill="#ec7d5e" />
+    <rect x="270" y="336" width="46" height="68" rx="23" fill="#ec7d5e" />
+
+    <rect x="96" y="150" width="320" height="200" rx="52" fill="#ec7d5e" />
+
+    <g clip-path="url(#body-m)">
+      <rect x="96" y="150" width="320" height="26" fill="#f8b39d" opacity=".45" />
+      <rect x="96" y="176" width="320" height="38" fill="#14b39b" />
+      <path d="M96 195 H416" stroke="#fff" stroke-width="6" opacity=".75" fill="none" />
+    </g>
+    <path d="M410 180 l44 -18 l-9 44 z" fill="#14b39b" />
+
+    <rect x="184" y="236" width="32" height="64" rx="16" fill="#2d1f2b" />
+    <rect x="296" y="236" width="32" height="64" rx="16" fill="#2d1f2b" />
+    <circle cx="206" cy="254" r="5.5" fill="#fff" opacity=".9" />
+    <circle cx="318" cy="254" r="5.5" fill="#fff" opacity=".9" />
+
+    <ellipse cx="138" cy="296" rx="20" ry="11" fill="#ff8fa8" opacity=".6" />
+    <ellipse cx="374" cy="296" rx="20" ry="11" fill="#ff8fa8" opacity=".6" />
+  </g>
+</svg>

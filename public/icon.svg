@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!--
+    Home-screen icon: Clawd, cropped square.
+
+    Drawn fresh rather than scaling the Home-screen component. At 60px on a
+    phone the full character loses its legs to mush, so this keeps the block,
+    the sweatband and the slit eyes — the three things that read at that size
+    — and drops the arm nubs.
+
+    Colours are the light-mode design tokens, so the icon matches the app it
+    opens: peach ground, terracotta body with its darker shade and lighter
+    highlight, teal band, plum ink. Deliberately a flat drawing with no
+    gradients; iOS applies its own corner mask and the app's look is flat wash.
+  -->
+  <defs>
+    <clipPath id="body">
+      <rect x="96" y="150" width="320" height="200" rx="52" />
+    </clipPath>
+  </defs>
+
+  <!-- Ground. Full-bleed: iOS masks its own corners, Android uses the
+       maskable variant. -->
+  <rect width="512" height="512" fill="#fff4ea" />
+
+  <!-- Clawd spans y=150..404, whose midpoint sits 21px below the canvas
+       centre; nudged up so he reads as centred on the home screen. -->
+  <g transform="translate(0 -21)">
+
+  <!-- Feet, behind the body in the darker shade — the only depth cue. -->
+  <rect x="140" y="330" width="46" height="74" rx="23" fill="#cf6246" />
+  <rect x="326" y="330" width="46" height="74" rx="23" fill="#cf6246" />
+  <rect x="196" y="336" width="46" height="68" rx="23" fill="#ec7d5e" />
+  <rect x="270" y="336" width="46" height="68" rx="23" fill="#ec7d5e" />
+
+  <!-- The block. -->
+  <rect x="96" y="150" width="320" height="200" rx="52" fill="#ec7d5e" />
+
+  <g clip-path="url(#body)">
+    <!-- Top-edge highlight. -->
+    <rect x="96" y="150" width="320" height="26" fill="#f8b39d" opacity=".45" />
+    <!-- Sweatband. Clawd has no separate head, so the headband lands across
+         the top of the body. -->
+    <rect x="96" y="176" width="320" height="38" fill="#14b39b" />
+    <path d="M96 195 H416" stroke="#fff" stroke-width="6" opacity=".75" fill="none" />
+  </g>
+  <!-- Band tail, flicking past the edge. -->
+  <path d="M410 180 l44 -18 l-9 44 z" fill="#14b39b" />
+
+  <!-- Slit eyes, with catchlights. -->
+  <rect x="184" y="236" width="32" height="64" rx="16" fill="#2d1f2b" />
+  <rect x="296" y="236" width="32" height="64" rx="16" fill="#2d1f2b" />
+  <circle cx="206" cy="254" r="5.5" fill="#fff" opacity=".9" />
+  <circle cx="318" cy="254" r="5.5" fill="#fff" opacity=".9" />
+
+  <!-- Blush. No mouth: Clawd has none at rest. -->
+  <ellipse cx="138" cy="296" rx="20" ry="11" fill="#ff8fa8" opacity=".6" />
+  <ellipse cx="374" cy="296" rx="20" ry="11" fill="#ff8fa8" opacity=".6" />
+  </g>
+</svg>

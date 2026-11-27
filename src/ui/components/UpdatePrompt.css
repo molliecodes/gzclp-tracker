@@ -1,0 +1,34 @@
+/* Sits above the nav, below the rest timer's z-index so it can never cover a
+   running countdown. Styled as a card rather than a toast because it has
+   buttons and shouldn't time out. */
+
+.updateprompt {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(env(safe-area-inset-bottom) + 76px);
+  z-index: 15;
+  width: min(calc(100% - 28px), 612px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--card);
+  border: 1.5px solid var(--line);
+  border-radius: 18px;
+  padding: 10px 12px;
+  box-shadow: 0 8px 0 -2px var(--accs);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.updateprompt-actions {
+  display: flex;
+  gap: 6px;
+  flex: none;
+}
+
+.updateprompt-actions button {
+  min-height: 40px;
+  padding: 0 12px;
+}
