@@ -13,6 +13,7 @@
  */
 
 import { useStore } from '../../state/store'
+import { StorageCard } from '../components/StorageCard'
 import { UnitSwitch } from '../components/UnitSwitch'
 import type { ArmedAction } from '../components/useArmedAction'
 
@@ -46,6 +47,10 @@ export function SettingsCard({ armed }: { armed: ArmedAction }) {
           />
         </div>
       </section>
+
+      {/* Before "Start over", so the sentence about exporting a backup is
+          read before the button that erases everything. */}
+      <StorageCard />
 
       <section className="card">
         <b>Start over</b>
