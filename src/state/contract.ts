@@ -18,6 +18,8 @@
 import type {
   ActiveWorkout,
   EvaluateResult,
+  LiftOption,
+  LiftSwitchKind,
   LoggedSet,
   Program,
   ProgramExercise,
@@ -137,6 +139,19 @@ export interface AppActions {
   addSet(exerciseIndex: number): void
   /** Pops the last set. See NOTES §5 divergence 7 for why that matters. */
   removeSet(exerciseIndex: number): void
+  /**
+   * "Couldn't lift it" choices for one exercise, weights in the program's
+   * unit. Empty for a T3, or for an exercise already switched (Undo first).
+   */
+  liftOptions(exerciseIndex: number): LiftOption[]
+  /**
+   * Replaces today's sets for that exercise with fresh ones for the chosen
+   * option's scheme and weight, and stops the rest timer. A no-op if the
+   * option isn't currently offered.
+   */
+  switchExercise(exerciseIndex: number, kind: LiftSwitchKind): void
+  /** Restores the weight, stage and sets the switch replaced, exactly. */
+  undoSwitch(exerciseIndex: number): void
   discardWorkout(): void
   /** Preview for the finish sheet. Writes nothing. */
   previewFinish(): EvaluateResult[]

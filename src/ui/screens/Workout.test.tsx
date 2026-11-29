@@ -461,4 +461,61 @@ describe('Workout screen', () => {
       expect(updateSettings).toHaveBeenCalledWith({ soundEnabled: false })
     })
   })
+
+  describe("couldn't lift it", () => {
+    function card(i: number): HTMLElement {
+      const el = document.querySelectorAll('section.card')[i]
+      if (!(el instanceof HTMLElement)) throw new Error(`no card ${i}`)
+      return el
+    }
+
+    it('T1 and T2 get the button; T3 does not', () => {
+      mount()
+      expect(within(card(0)).queryByRole('button', { name: /Couldn't lift/ })).toBeTruthy()
+      expect(within(card(1)).queryByRole('button', { name: /Couldn't lift/ })).toBeTruthy()
+      expect(within(card(2)).queryByRole('button', { name: /Couldn't lift/ })).toBeNull()
+    })
+
+    it('opens an inline panel with each option labelled by scheme and weight, and switches on tap', () => {
+      const switchExercise = vi.fn()
+      const liftOptions = vi.fn(() => [
+        { kind: 'stage' as const, stage: 1 as const, weight: 120 },
+        { kind: 'reset' as const, stage: 0 as const, weight: 100 },
+      ])
+      mount({ actions: { liftOptions, switchExercise } })
+      fireEvent.click(within(card(0)).getByRole('button', { name: /Couldn't lift/ }))
+
+      expect(card(0).textContent).toContain('Couldn’t lift 120? Switch today’s sets to:')
+      expect(within(card(0)).getByRole('button', { name: 'Next stage · 6×2+ at 120' })).toBeTruthy()
+      fireEvent.click(within(card(0)).getByRole('button', { name: 'Reset · 5×3+ at 100' }))
+      expect(switchExercise).toHaveBeenCalledWith(0, 'reset')
+      expect(within(card(0)).queryByRole('button', { name: /Reset ·/ })).toBeNull()
+    })
+
+    it('Cancel closes the panel without switching', () => {
+      const switchExercise = vi.fn()
+      mount({ actions: { switchExercise, liftOptions: () => [{ kind: 'stage', stage: 1, weight: 80 }] } })
+      fireEvent.click(within(card(1)).getByRole('button', { name: /Couldn't lift/ }))
+      fireEvent.click(within(card(1)).getByRole('button', { name: 'Cancel' }))
+      expect(switchExercise).not.toHaveBeenCalled()
+      expect(within(card(1)).queryByRole('button', { name: 'Cancel' })).toBeNull()
+    })
+
+    it('a switched exercise shows the note with Undo, and no Couldn’t-lift button', () => {
+      const undoSwitch = vi.fn()
+      const base = makeActive()
+      const [first, ...rest] = base.exercises
+      if (first === undefined) throw new Error('fixture bug')
+      const switched: ActiveExercise = {
+        ...first,
+        prescribedWeight: 100,
+        switched: { kind: 'reset', from: { prescribedWeight: 120, stage: 0, sets: first.sets } },
+      }
+      mount({ active: { ...base, exercises: [switched, ...rest] }, actions: { undoSwitch } })
+      expect(card(0).textContent).toContain('Reset to 5×3+ at 100 lb (couldn’t lift 120)')
+      expect(within(card(0)).queryByRole('button', { name: /Couldn't lift/ })).toBeNull()
+      fireEvent.click(within(card(0)).getByRole('button', { name: /Undo switch/ }))
+      expect(undoSwitch).toHaveBeenCalledWith(0)
+    })
+  })
 })

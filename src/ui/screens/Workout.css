@@ -57,6 +57,51 @@
   color: var(--mut);
 }
 
+/* "Couldn't lift it" sits at the far end of the add/remove row, quiet until
+   needed. Wraps under them on a narrow phone rather than squeezing. */
+.exf {
+  flex-wrap: wrap;
+}
+.exf .cantlift-btn {
+  margin-left: auto;
+}
+
+/* Inline switch panel. Options wrap two-up where they fit and stack one per
+   line on a phone; every button keeps the 44px floor from tokens.css. */
+.cantlift {
+  margin-top: 8px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--accs);
+}
+.cantlift p {
+  margin: 0 0 10px;
+  font-weight: 700;
+}
+.cantlift .opts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.cantlift .opts button {
+  flex: 1 1 12em;
+  padding-block: 8px;
+  line-height: 1.25;
+}
+
+/* The note left behind after a switch, with its Undo. */
+.switched {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding: 4px 4px 4px 12px;
+  border-radius: 14px;
+  background: var(--accs);
+  font-size: 14px;
+}
+
 .note {
   font-size: 13px;
   color: var(--mut);

@@ -40,16 +40,13 @@ import type {
 } from '../types'
 import { clampStage, stageLabel } from './schemes'
 import { formatWeight } from './format'
-import { roundToIncrement, unitMeta } from './units'
+import { effectiveIncrement, resetWeight, switchSummary } from './cantLift'
 
 // Reference's T3 progression threshold (line 246: `num(last.r)>=25`). It's a
 // progression rule, not a ladder fact, so it lives here rather than in
 // schemes.ts — the T3 scheme's own target is 15 reps (`3×15+`); 25 is the
 // AMRAP bar that triggers advancing to the next weight.
 const T3_PROGRESS_REPS = 25
-
-/** Multiplier for the T1 final-stage reset. Reference: `r5(x.tw*.85)` (249). */
-const T1_RESET_FACTOR = 0.85
 
 /** `num()` from the reference (174): blank/non-numeric input reads as 0, never NaN. */
 function toNumber(raw: string): number {
@@ -77,7 +74,32 @@ function result(
   }
 }
 
+/**
+ * The normal decision, run against the switched prescription when the lifter
+ * used "Couldn't lift it" — the switch already rewrote `prescribedWeight` and
+ * `stage`, so the rules need no special case. Two additions on top:
+ *
+ * - The result line is prefixed with the switch ("Reset to 5×3+ at 160 lb ·
+ *   Hit it → 165 lb, 5×3+"), so the summary and the session log say why.
+ * - T2 moved from 3×10 to 3×8: the session evaluates at stage 1, which would
+ *   leave `base` alone, but the 3×10 weight *was* attempted today — so `base`
+ *   records it, exactly as a 3×10 session (hit or miss) does. A T2 reset
+ *   evaluates at stage 0 and already sets `base` to the reset weight.
+ */
 export function evaluate(input: EvaluateInput): EvaluateResult {
+  const decided = evaluateRules(input)
+  const { exercise } = input
+  const sw = exercise.switched
+  if (sw === undefined) return decided
+
+  let nextBase = decided.nextBase
+  if (exercise.tier === 2 && sw.kind === 'stage' && sw.from.stage === 0 && decided.outcome !== 'untouched') {
+    nextBase = sw.from.prescribedWeight
+  }
+  return { ...decided, nextBase, message: `${switchSummary(exercise, input.unit)} · ${decided.message}` }
+}
+
+function evaluateRules(input: EvaluateInput): EvaluateResult {
   const { exercise, programExercise, unit } = input
   const tw = exercise.prescribedWeight
   // NOTES §5 divergence 6 / B6: clamp a corrupt stage (e.g. 3) into range
@@ -87,18 +109,13 @@ export function evaluate(input: EvaluateInput): EvaluateResult {
   // branch — that's not corruption, that's genuinely being at the final
   // stage and missing.)
   const stage = clampStage(exercise.stage)
-  const meta = unitMeta(unit)
 
   // NOTES §5 divergence 5 / B5: `increment` must never be 0 — that silently
   // freezes progression forever. The program editor clamps on blur; the
   // engine falls back to the unit's smallest plate defensively too, so a
   // corrupt stored value (or a deleted program entry, handled below) can't
-  // freeze a lifter.
-  const rawInc =
-    programExercise !== undefined && Number.isFinite(programExercise.increment)
-      ? programExercise.increment
-      : meta.defaultIncrement
-  const inc = rawInc > 0 ? rawInc : meta.minPlate
+  // freeze a lifter. Shared with the "Couldn't lift it" options.
+  const inc = effectiveIncrement(programExercise, unit)
 
   const rxSets = exercise.sets.filter((s) => s.isPrescribed)
 
@@ -173,7 +190,7 @@ export function evaluate(input: EvaluateInput): EvaluateResult {
     outcome = 'miss'
     message = `Missed → ${stageLabel(exercise.tier, nextStage)} at ${formatWeight(tw, unit)}`
   } else if (exercise.tier === 1) {
-    nextWeight = roundToIncrement(tw * T1_RESET_FACTOR, meta.roundingGrid)
+    nextWeight = resetWeight(tw, unit)
     nextStage = 0
     outcome = 'miss'
     message = `Missed final stage → reset to ${formatWeight(nextWeight, unit)}, ${stageLabel(1, 0)}`

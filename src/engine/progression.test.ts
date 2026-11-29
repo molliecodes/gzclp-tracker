@@ -575,3 +575,101 @@ describe('evaluateWorkout', () => {
     expect(results[0]?.nextWeight).toBe(105) // fell back to the unit default increment
   })
 })
+
+// ---------------------------------------------------------------------------
+// "Couldn't lift it" — evaluating a switched exercise
+// ---------------------------------------------------------------------------
+
+describe('switched exercises ("Couldn\'t lift it")', () => {
+  function sets(n: number, weight: number, reps: number, done = true): ActiveSet[] {
+    return Array.from({ length: n }, (_, i) =>
+      set({ prescribedWeight: weight, targetReps: reps, weight: String(weight), reps: String(reps), done, isAmrap: i === n - 1 }),
+    )
+  }
+  const from = (prescribedWeight: number, stage: Stage) => ({ prescribedWeight, stage, sets: [] })
+
+  it('T1 reset to 160 at 5×3+, all sets done → 165 at 5×3+, with the switch in front of the result', () => {
+    const r = run({
+      exercise: exercise({ tier: 1, stage: 0, prescribedWeight: 160, sets: sets(5, 160, 3), switched: { kind: 'reset', from: from(190, 0) } }),
+      programExercise: programEx({ tier: 1, weight: 190, stage: 0, increment: 5 }),
+      unit: 'lb',
+    })
+    expect(r.outcome).toBe('hit')
+    expect(r.nextWeight).toBe(165)
+    expect(r.nextStage).toBe(0)
+    expect(r.message).toBe('Reset to 5×3+ at 160 lb · Hit it → 165 lb, 5×3+')
+  })
+
+  it('T1 moved to 6×2+ and missed → normal rules from the switched stage (10×1+)', () => {
+    const r = run({
+      exercise: exercise({ tier: 1, stage: 1, prescribedWeight: 190, sets: sets(6, 190, 2).map((s) => ({ ...s, reps: '1' })), switched: { kind: 'stage', from: from(190, 0) } }),
+      programExercise: programEx({ tier: 1, weight: 190, stage: 0 }),
+      unit: 'lb',
+    })
+    expect(r.outcome).toBe('miss')
+    expect(r.nextStage).toBe(2)
+    expect(r.message).toBe('Moved to 6×2+ at 190 lb · Missed → 10×1+ at 190 lb')
+  })
+
+  it('T2 3×10 → 3×8: base becomes the original 3×10 weight on a hit', () => {
+    const r = run({
+      exercise: exercise({ tier: 2, stage: 1, prescribedWeight: 100, sets: sets(3, 100, 8), switched: { kind: 'stage', from: from(100, 0) } }),
+      programExercise: programEx({ tier: 2, weight: 100, stage: 0, base: 80 }),
+      unit: 'lb',
+    })
+    expect(r.outcome).toBe('hit')
+    expect(r.nextWeight).toBe(105)
+    expect(r.nextStage).toBe(1)
+    expect(r.nextBase).toBe(100)
+  })
+
+  it('T2 3×10 → 3×8: base becomes the original weight on a miss too', () => {
+    const r = run({
+      exercise: exercise({ tier: 2, stage: 1, prescribedWeight: 100, sets: sets(3, 100, 8).map((s) => ({ ...s, reps: '5' })), switched: { kind: 'stage', from: from(100, 0) } }),
+      programExercise: programEx({ tier: 2, weight: 100, stage: 0, base: 80 }),
+      unit: 'lb',
+    })
+    expect(r.outcome).toBe('miss')
+    expect(r.nextBase).toBe(100)
+  })
+
+  it('T2 3×8 → 3×6: base is left alone', () => {
+    const r = run({
+      exercise: exercise({ tier: 2, stage: 2, prescribedWeight: 100, sets: sets(3, 100, 6), switched: { kind: 'stage', from: from(100, 1) } }),
+      programExercise: programEx({ tier: 2, weight: 100, stage: 1, base: 80 }),
+      unit: 'lb',
+    })
+    expect(r.nextBase).toBe(80)
+  })
+
+  it('T2 reset: base becomes the reset weight', () => {
+    const r = run({
+      exercise: exercise({ tier: 2, stage: 0, prescribedWeight: 90, sets: sets(3, 90, 10), switched: { kind: 'reset', from: from(120, 2) } }),
+      programExercise: programEx({ tier: 2, weight: 120, stage: 2, base: 80 }),
+      unit: 'lb',
+    })
+    expect(r.nextWeight).toBe(95)
+    expect(r.nextStage).toBe(0)
+    expect(r.nextBase).toBe(90)
+    expect(r.message).toBe('Reset to 3×10 at 90 lb · Hit it → 95 lb, 3×10')
+  })
+
+  it('switched but untouched: nothing changes, base included', () => {
+    const r = run({
+      exercise: exercise({ tier: 2, stage: 1, prescribedWeight: 100, sets: sets(3, 100, 8, false), switched: { kind: 'stage', from: from(100, 0) } }),
+      programExercise: programEx({ tier: 2, weight: 100, stage: 0, base: 80 }),
+      unit: 'lb',
+    })
+    expect(r.outcome).toBe('untouched')
+    expect(r.nextBase).toBe(80)
+  })
+
+  it('an ordinary miss (not switched) has no prefix', () => {
+    const r = run({
+      exercise: exercise({ tier: 1, stage: 0, prescribedWeight: 100, sets: sets(5, 100, 3, false).map((s, i) => ({ ...s, done: i === 0 })) }),
+      programExercise: programEx({ tier: 1 }),
+      unit: 'lb',
+    })
+    expect(r.message).toBe('Missed → 6×2+ at 100 lb')
+  })
+})
