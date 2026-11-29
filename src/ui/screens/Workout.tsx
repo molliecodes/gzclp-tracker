@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { EvaluateResult } from '../../types'
 import type { SaveOutcome } from '../../state/contract'
 import { stageLabel } from '../../engine/schemes'
+import { formatNumber } from '../../engine/units'
 import { useStore } from '../../state/store'
 import { useDisplay } from '../display'
 import { armAudio, resumeAudio } from '../audio'
@@ -114,6 +115,12 @@ export function Workout({ onBack, onSaved }: WorkoutProps) {
    * share it later.
    */
   const [armed, setArmed] = useState<'discard' | null>(null)
+  /**
+   * Which exercise's "Couldn't lift it" panel is open. Transient UI only — the
+   * switch it makes lives in the persisted active workout; the open panel
+   * doesn't need to survive a reload.
+   */
+  const [cantLiftFor, setCantLiftFor] = useState<number | null>(null)
   const [results, setResults] = useState<EvaluateResult[] | null>(null)
   const saving = useRef(false)
 
@@ -191,6 +198,12 @@ export function Workout({ onBack, onSaved }: WorkoutProps) {
       {active.exercises.map((x, ei) => {
         const plates = d.plates(x.name, x.prescribedWeight)
         const hasAmrap = x.sets.some((s) => s.isAmrap)
+        // Bare numbers in the panel, as in "Reset · 5×3+ at 160": the unit is
+        // already in the card header right above it.
+        const num = (w: number) => formatNumber(d.convert(w))
+        const canSwitch = x.tier !== 3 && x.switched === undefined
+        const panelOpen = canSwitch && cantLiftFor === ei
+        const options = panelOpen ? actions.liftOptions(ei) : []
         return (
           <section className="card" key={`${x.id}:${ei}`}>
             <div className="exh">
@@ -206,6 +219,24 @@ export function Workout({ onBack, onSaved }: WorkoutProps) {
                 </div>
               </div>
             </div>
+
+            {x.switched !== undefined && (
+              <div className="switched" role="status">
+                <span>
+                  {x.switched.kind === 'reset' ? 'Reset to' : 'Moved to'}{' '}
+                  {stageLabel(x.tier, x.stage)} at {d.weight(x.prescribedWeight)} (couldn&rsquo;t
+                  lift {num(x.switched.from.prescribedWeight)})
+                </span>
+                <button
+                  type="button"
+                  className="ghost"
+                  aria-label={`Undo switch for ${x.name}`}
+                  onClick={() => act(() => actions.undoSwitch(ei))}
+                >
+                  Undo
+                </button>
+              </div>
+            )}
 
             <div className="srow hd">
               <span>Set</span>
@@ -252,7 +283,45 @@ export function Workout({ onBack, onSaved }: WorkoutProps) {
                   − Remove set
                 </button>
               )}
+              {canSwitch && !panelOpen && (
+                <button
+                  type="button"
+                  className="ghost danger cantlift-btn"
+                  aria-label={`Couldn't lift ${x.name}`}
+                  onClick={() => act(() => setCantLiftFor(ei))}
+                >
+                  ✕ Couldn&rsquo;t lift it
+                </button>
+              )}
             </div>
+
+            {panelOpen && (
+              <div className="cantlift" role="group" aria-label={`Switch today's sets for ${x.name}`}>
+                <p>
+                  Couldn&rsquo;t lift {num(x.prescribedWeight)}? Switch today&rsquo;s sets to:
+                </p>
+                <div className="opts">
+                  {options.map((o) => (
+                    <button
+                      key={o.kind}
+                      type="button"
+                      onClick={() =>
+                        act(() => {
+                          setCantLiftFor(null)
+                          actions.switchExercise(ei, o.kind)
+                        })
+                      }
+                    >
+                      {o.kind === 'reset' ? 'Reset' : 'Next stage'} · {stageLabel(x.tier, o.stage)} at{' '}
+                      {num(o.weight)}
+                    </button>
+                  ))}
+                  <button type="button" onClick={() => act(() => setCantLiftFor(null))}>
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            )}
           </section>
         )
       })}

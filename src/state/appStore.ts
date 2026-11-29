@@ -27,9 +27,12 @@ import type {
   Session,
   SessionExercise,
   Settings,
+  Stage,
   StorageAdapter,
+  Tier,
   WorkoutLetter,
 } from '../types'
+import { liftOptions } from '../engine/cantLift'
 import type { AppActions, AppState, AppStore, ImportSummary, SaveOutcome, SetupInput } from './contract'
 import { scheme } from '../engine/schemes'
 import { convertWeight, formatNumber, roundToIncrement, unitMeta } from '../engine/units'
@@ -121,6 +124,70 @@ export function createAppStore(options: CreateAppStoreOptions = {}): AppStoreEng
     idSeq += 1
     return `${prefix}-${idSeq}`
   }
+  /**
+   * Moves the id counter past every `…-<n>` id already in persisted state.
+   * Without this a reload restarts at `set-1`, so new sets (a "Couldn't lift
+   * it" switch, an added set) could reuse the id of a set that is still on
+   * screen — and the uncontrolled inputs keyed by it would keep showing the
+   * old typed reps over a freshly cleared set.
+   */
+  function seedIds(program: Program, active: ActiveWorkout | null): void {
+    const ids: string[] = []
+    for (const letter of LETTERS) for (const pe of program.workouts[letter] ?? []) ids.push(pe.id)
+    for (const ex of active?.exercises ?? []) {
+      for (const set of ex.sets) ids.push(set.id)
+      for (const set of ex.switched?.from.sets ?? []) ids.push(set.id)
+    }
+    for (const id of ids) {
+      const match = /-(\d+)$/.exec(id)
+      const n = match?.[1] === undefined ? 0 : Number(match[1])
+      if (n > idSeq) idSeq = n
+    }
+  }
+
+  /**
+   * Fresh, empty prescribed sets for one exercise at a scheme and weight. The
+   * last set of a T1/T3 is the AMRAP; T2 has none.
+   */
+  function prescribedSets(tier: Tier, stage: Stage, weight: number): ActiveSet[] {
+    const sch = scheme(tier, stage)
+    return Array.from({ length: sch.sets }, (_, i) => ({
+      id: freshId('set'),
+      prescribedWeight: weight,
+      targetReps: sch.reps,
+      // Prefilled with the prescribed weight, as the reference does
+      // (`w: e.w`, line 236) — the number you're about to load should be
+      // on screen before you lift, not appear after you tick the set off.
+      // `formatNumber` so a converted 82.50000000000001 doesn't land in
+      // the input.
+      weight: formatNumber(weight),
+      // Reps stay empty on purpose: the target is shown as the input's
+      // placeholder (reference line 396) and you log what you actually
+      // did, which for an AMRAP set is the whole point.
+      reps: '',
+      isAmrap: tier !== 2 && i === sch.sets - 1,
+      isPrescribed: true,
+      done: false,
+    }))
+  }
+
+  /** Replaces one exercise of the active workout and schedules the save. */
+  function patchActiveExercise(
+    exerciseIndex: number,
+    fn: (ex: ActiveExercise) => ActiveExercise,
+    extra: Partial<ActiveWorkout> = {},
+  ): void {
+    const s = getState()
+    if (s.active === null) return
+    const exercises = s.active.exercises.map((ex, i) => (i === exerciseIndex ? fn(ex) : ex))
+    const active: ActiveWorkout = { ...s.active, ...extra, exercises, updatedAt: now() }
+    setState({ active })
+    scheduleActive(active)
+  }
+
+  function programExerciseFor(active: ActiveWorkout, exercise: ActiveExercise): ProgramExercise | undefined {
+    return (getState().program.workouts[active.letter] ?? []).find((pe) => pe.id === exercise.id)
+  }
 
   // --- debounced autosave (NOTES §2) ---------------------------------------
 
@@ -189,6 +256,7 @@ export function createAppStore(options: CreateAppStoreOptions = {}): AppStoreEng
   async function hydrate(): Promise<void> {
     if (state.status !== 'loading') return
     const hydrated = await storage.hydrate()
+    if (hydrated.program !== null) seedIds(hydrated.program, hydrated.active)
     setState({
       status: hydrated.program !== null ? 'ready' : 'setup',
       settings: hydrated.settings ?? defaultSettings(),
@@ -391,25 +459,7 @@ export function createAppStore(options: CreateAppStoreOptions = {}): AppStoreEng
       const s = getState()
       if (s.status !== 'ready') return
       const exercises: ActiveExercise[] = (s.program.workouts[letter] ?? []).map((pe) => {
-        const sch = scheme(pe.tier, pe.stage)
-        const sets: ActiveSet[] = Array.from({ length: sch.sets }, (_, i) => ({
-          id: freshId('set'),
-          prescribedWeight: pe.weight,
-          targetReps: sch.reps,
-          // Prefilled with the prescribed weight, as the reference does
-          // (`w: e.w`, line 236) — the number you're about to load should be
-          // on screen before you lift, not appear after you tick the set off.
-          // `formatNumber` so a converted 82.50000000000001 doesn't land in
-          // the input.
-          weight: formatNumber(pe.weight),
-          // Reps stay empty on purpose: the target is shown as the input's
-          // placeholder (reference line 396) and you log what you actually
-          // did, which for an AMRAP set is the whole point.
-          reps: '',
-          isAmrap: pe.tier !== 2 && i === sch.sets - 1,
-          isPrescribed: true,
-          done: false,
-        }))
+        const sets = prescribedSets(pe.tier, pe.stage, pe.weight)
         return {
           id: pe.id,
           name: pe.name,
@@ -510,6 +560,46 @@ export function createAppStore(options: CreateAppStoreOptions = {}): AppStoreEng
       const active: ActiveWorkout = { ...s.active, exercises, updatedAt: now() }
       setState({ active })
       scheduleActive(active)
+    },
+
+    liftOptions(exerciseIndex) {
+      const s = getState()
+      const exercise = s.active?.exercises[exerciseIndex]
+      if (s.active === null || exercise === undefined) return []
+      return liftOptions(exercise, programExerciseFor(s.active, exercise), s.program.unit)
+    },
+
+    switchExercise(exerciseIndex, kind): void {
+      const option = actions.liftOptions(exerciseIndex).find((o) => o.kind === kind)
+      if (option === undefined) return
+      // The rest timer belongs to a set that no longer exists — stop it.
+      patchActiveExercise(
+        exerciseIndex,
+        (ex) => ({
+          ...ex,
+          prescribedWeight: option.weight,
+          stage: option.stage,
+          sets: prescribedSets(ex.tier, option.stage, option.weight),
+          switched: {
+            kind,
+            from: { prescribedWeight: ex.prescribedWeight, stage: ex.stage, sets: ex.sets },
+          },
+        }),
+        { rest: null },
+      )
+    },
+
+    undoSwitch(exerciseIndex): void {
+      patchActiveExercise(exerciseIndex, (ex) => {
+        if (ex.switched === undefined) return ex
+        const { switched, ...rest } = ex
+        return {
+          ...rest,
+          prescribedWeight: switched.from.prescribedWeight,
+          stage: switched.from.stage,
+          sets: switched.from.sets,
+        }
+      })
     },
 
     discardWorkout(): void {

@@ -1033,3 +1033,169 @@ describe('startWorkout prefills the set rows', () => {
     expect(added?.weight).toBe('155')
   })
 })
+
+// ---------------------------------------------------------------------------
+// "Couldn't lift it" — switch, undo, reload, finish
+// ---------------------------------------------------------------------------
+
+describe("couldn't lift it", () => {
+  function seedT1T2(t2: Partial<ProgramExercise> = {}): Program {
+    return program({
+      workouts: {
+        A: [
+          exercise({ id: 'A1', tier: 1, weight: 190, stage: 0, restSeconds: 180 }),
+          exercise({ id: 'A2', tier: 2, weight: 100, stage: 0, base: 90, ...t2 }),
+          exercise({ id: 'A3', tier: 3, weight: 50 }),
+        ],
+        B: [],
+        C: [],
+        D: [],
+      },
+    })
+  }
+
+  it('offers nothing for a T3, and both T1 options with their weights', async () => {
+    const engine = await readyEngine(seedT1T2())
+    engine.actions.startWorkout('A')
+    expect(engine.actions.liftOptions(2)).toEqual([])
+    expect(engine.actions.liftOptions(0)).toEqual([
+      { kind: 'stage', stage: 1, weight: 190 },
+      { kind: 'reset', stage: 0, weight: 160 },
+    ])
+  })
+
+  it('reset replaces the sets: fresh 5×3+ at 160, last set AMRAP, nothing done, rest timer stopped', async () => {
+    const engine = await readyEngine(seedT1T2())
+    engine.actions.startWorkout('A')
+    engine.actions.toggleSet(0, 0) // starts the rest timer
+    engine.actions.addSet(0)
+    expect(engine.getState().active?.rest).not.toBeNull()
+
+    engine.actions.switchExercise(0, 'reset')
+    const ex = engine.getState().active?.exercises[0]
+    expect(ex?.prescribedWeight).toBe(160)
+    expect(ex?.stage).toBe(0)
+    expect(ex?.sets).toHaveLength(5)
+    expect(ex?.sets.every((s) => !s.done && s.reps === '' && s.weight === '160' && s.prescribedWeight === 160)).toBe(true)
+    expect(ex?.sets.every((s) => s.isPrescribed && s.targetReps === 3)).toBe(true)
+    expect(ex?.sets.map((s) => s.isAmrap)).toEqual([false, false, false, false, true])
+    expect(engine.getState().active?.rest).toBeNull()
+    // Only one switch at a time: no options until Undo.
+    expect(engine.actions.liftOptions(0)).toEqual([])
+  })
+
+  it('next stage on T2 gives 3×8 at the same weight with no AMRAP', async () => {
+    const engine = await readyEngine(seedT1T2())
+    engine.actions.startWorkout('A')
+    engine.actions.switchExercise(1, 'stage')
+    const ex = engine.getState().active?.exercises[1]
+    expect(ex?.stage).toBe(1)
+    expect(ex?.prescribedWeight).toBe(100)
+    expect(ex?.sets.map((s) => s.targetReps)).toEqual([8, 8, 8])
+    expect(ex?.sets.some((s) => s.isAmrap)).toBe(false)
+  })
+
+  it('an option that is not offered is a no-op (T2 reset before 3×6)', async () => {
+    const engine = await readyEngine(seedT1T2())
+    engine.actions.startWorkout('A')
+    const before = engine.getState().active
+    engine.actions.switchExercise(1, 'reset')
+    expect(engine.getState().active).toBe(before)
+  })
+
+  it('undo restores the original weight, stage and sets exactly, typed reps included', async () => {
+    const engine = await readyEngine(seedT1T2())
+    engine.actions.startWorkout('A')
+    engine.actions.editSet(0, 0, 'reps', '2')
+    engine.actions.toggleSet(0, 0)
+    engine.actions.editSet(0, 1, 'reps', '1')
+    engine.actions.addSet(0)
+    const original = engine.getState().active?.exercises[0]
+
+    engine.actions.switchExercise(0, 'reset')
+    engine.actions.toggleSet(0, 0) // log something on the switched sets too
+    engine.actions.undoSwitch(0)
+
+    const restored = engine.getState().active?.exercises[0]
+    expect(restored).toEqual(original)
+    expect(restored?.switched).toBeUndefined()
+    expect(engine.actions.liftOptions(0)).toHaveLength(2)
+  })
+
+  it('a switch survives a reload, and Undo still works after it', async () => {
+    const engine1 = await readyEngine(seedT1T2())
+    engine1.actions.startWorkout('A')
+    engine1.actions.editSet(0, 0, 'reps', '2')
+    const original = engine1.getState().active?.exercises[0]
+    engine1.actions.switchExercise(0, 'reset')
+    engine1.flushPending()
+
+    const engine2 = createAppStore({ storage })
+    await engine2.hydrate()
+    const ex = engine2.getState().active?.exercises[0]
+    expect(ex?.prescribedWeight).toBe(160)
+    expect(ex?.switched?.kind).toBe('reset')
+    expect(ex?.switched?.from.prescribedWeight).toBe(190)
+
+    engine2.actions.undoSwitch(0)
+    expect(engine2.getState().active?.exercises[0]).toEqual(original)
+  })
+
+  it('after a reload, switched sets get ids no set on screen already has', async () => {
+    const engine1 = await readyEngine(seedT1T2())
+    engine1.actions.startWorkout('A')
+    engine1.flushPending()
+
+    const engine2 = createAppStore({ storage })
+    await engine2.hydrate()
+    const before = new Set(engine2.getState().active?.exercises.flatMap((x) => x.sets.map((s) => s.id)))
+    engine2.actions.switchExercise(0, 'reset')
+    const fresh = engine2.getState().active?.exercises[0]?.sets.map((s) => s.id) ?? []
+    expect(fresh).toHaveLength(5)
+    for (const id of fresh) expect(before.has(id)).toBe(false)
+  })
+
+  it('finish: T1 reset to 160, all sets done → 165 at 5×3+, switch in front of the logged result', async () => {
+    const engine = await readyEngine(seedT1T2())
+    engine.actions.startWorkout('A')
+    engine.actions.switchExercise(0, 'reset')
+    checkAllSets(engine, 0)
+    const { session } = await engine.actions.saveWorkout({})
+
+    const reread = await storage.hydrate()
+    const a1 = reread.program?.workouts.A[0]
+    expect(a1?.weight).toBe(165)
+    expect(a1?.stage).toBe(0)
+    expect(session.results?.[0]?.message).toBe('Reset to 5×3+ at 160 lb · Hit it → 165 lb, 5×3+')
+    expect(session.exercises[0]?.sets.every((s) => s.weight === 160)).toBe(true)
+  })
+
+  it('finish: T2 switched 3×10 → 3×8 stores the original weight as base', async () => {
+    const engine = await readyEngine(seedT1T2({ base: 90 }))
+    engine.actions.startWorkout('A')
+    engine.actions.switchExercise(1, 'stage')
+    checkAllSets(engine, 1)
+    await engine.actions.saveWorkout({})
+    const a2 = (await storage.hydrate()).program?.workouts.A[1]
+    expect(a2?.weight).toBe(105)
+    expect(a2?.stage).toBe(1)
+    expect(a2?.base).toBe(100)
+  })
+
+  it('finish: T2 reset at 3×6 stores the reset weight as base (kg, no base → 85%)', async () => {
+    const seed = program({
+      unit: 'kg',
+      workouts: { A: [exercise({ id: 'A2', tier: 2, weight: 50, stage: 2, increment: 2.5 })], B: [], C: [], D: [] },
+    })
+    const engine = await readyEngine(seed)
+    engine.actions.startWorkout('A')
+    expect(engine.actions.liftOptions(0)).toEqual([{ kind: 'reset', stage: 0, weight: 42.5 }])
+    engine.actions.switchExercise(0, 'reset')
+    checkAllSets(engine, 0)
+    await engine.actions.saveWorkout({})
+    const a2 = (await storage.hydrate()).program?.workouts.A[0]
+    expect(a2?.weight).toBe(45)
+    expect(a2?.stage).toBe(0)
+    expect(a2?.base).toBe(42.5)
+  })
+})

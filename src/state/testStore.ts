@@ -104,6 +104,9 @@ export function inertActions(overrides: Partial<AppActions> = {}): AppActions {
     editSet: noop,
     addSet: noop,
     removeSet: noop,
+    liftOptions: () => [],
+    switchExercise: noop,
+    undoSwitch: noop,
     discardWorkout: noop,
     previewFinish: () => [],
     saveWorkout: async () => ({

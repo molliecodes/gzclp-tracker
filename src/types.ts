@@ -138,6 +138,37 @@ export interface ActiveExercise {
   /** Sets from the last time *this workout letter* was done, or null. */
   previous: LoggedSet[] | null
   sets: ActiveSet[]
+  /**
+   * Present when "Couldn't lift it" switched today's prescription. The switch
+   * writes the new weight/stage straight onto `prescribedWeight`/`stage` (so
+   * evaluation, plate hints and added sets just follow it); this keeps what
+   * it replaced, verbatim, so Undo can put it back exactly. Optional so a
+   * workout persisted before the feature existed still loads.
+   */
+  switched?: LiftSwitch
+}
+
+/**
+ * - `stage` same weight, next rung of the ladder
+ * - `reset` lighter weight back at the first rung (T1 85%; T2 base + 2 incs)
+ */
+export type LiftSwitchKind = 'stage' | 'reset'
+
+export interface LiftSwitch {
+  kind: LiftSwitchKind
+  /** The prescription the lifter couldn't do, and the sets as they stood. */
+  from: {
+    prescribedWeight: number
+    stage: Stage
+    sets: ActiveSet[]
+  }
+}
+
+/** One choice in the "Couldn't lift it" panel. Weight in `Program.unit`. */
+export interface LiftOption {
+  kind: LiftSwitchKind
+  stage: Stage
+  weight: number
 }
 
 export interface RestTimer {
